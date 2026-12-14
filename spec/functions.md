@@ -11,7 +11,8 @@ function name(type: name, type2: name2): return_type {
 }
 ```
 
-Functions can have generic parameters, declared between `function` and the name (see classes.md)
+Functions can have generic parameters, declared between `function` and the name.
+They can have bounds and be given explicitly, like class generics (see classes.md)
 ```
 function <T> name(T: value): T {
     // code

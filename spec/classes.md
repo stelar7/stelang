@@ -46,6 +46,30 @@ class <X, Y> MyClass
 MyClass<i32, i32>: m = MyClass();
 ```
 
+### Bounds
+A generic parameter can be limited to a class and its subclasses with `extends`.
+Inside the class or function, the parameter can be used as that class.
+```
+class <T extends Shape> Canvas {
+    function draw(T: shape) {
+        shape.render();       // ok: every T is a Shape
+    }
+}
+
+Canvas<Circle>: c = Canvas();   // ok if Circle extends Shape
+Canvas<text>: t = Canvas();     // compile error: text does not extend Shape
+```
+A parameter without a bound accepts any type.
+
+### Type arguments
+Type arguments are usually inferred. They can be given explicitly after the name:
+`Canvas<Circle>()`, `parse<i32>(s)`.
+A `<` after a name is read as type arguments only when that name is a generic class or function;
+otherwise it is the less-than operator.
+
+Generic types are kept at runtime, so a type parameter can be used wherever a type is tested:
+in `switch` cases, and in error handlers (see errors.md).
+
 ## Enums
 
 Enums are classes with a fixed set of instances (their values).

@@ -114,7 +114,7 @@ a construct's own condition or subject. A construct added to the language later 
 
 | Handler                                       | Matches                                              |
 |-----------------------------------------------|------------------------------------------------------|
-| `catch (Type: e) { }` / `else (Type: e) { }`  | errors of `Type` or a subclass; `e` has that type    |
+| `catch (Type: e) { }` / `else (Type: e) { }`  | errors of `Type` or a subclass; `e` has that type. `Type` can be a type parameter (see [Generics](#generics)) |
 | `catch (e) { }` / `else (e) { }`              | every error not handled before it                    |
 | `catch { }` / `else { }`                      | every error not handled before it, unnamed           |
 | `catch value`                                 | every error not handled before it; gives `value`     |
@@ -511,6 +511,55 @@ defer {
     System.output("could not close: " + e.message());
 }
 ```
+
+## Generics
+Error types can be generic parameters. A parameter used as an error type must be bounded by `Error`
+(or a class extending it), see classes.md.
+
+### Generic error types
+`Result<T, E>` and `throws E` accept a type parameter, so a function can pass on whatever
+errors the functions it is given can fail with:
+```
+function <T, E extends Error> retry(i32: times, Function<Result<T, E>>: attempt): T throws E {
+    for (val i = 1; i < times; i++) {
+        if (attempt() as value) return value;
+    }
+    return attempt();
+}
+
+val config = try retry(3, () -> loadConfig(path));
+// E is inferred as IOError | ParseError, so retry throws IOError | ParseError
+```
+A type parameter can be inferred as a union of error types.
+
+### Never
+`Never` is the error type with no errors. `Result<T, Never>` always holds a value,
+and a function that `throws Never` can be called without `try` or `catch`.
+A value of type `T`, or a lambda returning one, is accepted where a `Result<T, Never>` is expected,
+so a generic function can be given something that cannot fail:
+```
+val n = retry(3, () -> 42);    // E is Never: no try needed, n is an i32
+```
+
+### Type parameters in handlers
+A handler's type can be a type parameter: `catch (E: e)`, `else (E: e)`, `defer (E: e)`.
+Since generic types are kept at runtime, it matches errors of the type `E` is for that call, and its subclasses.
+```
+function <T, E extends Error> orElse(Function<Result<T, Error>>: attempt, T: fallback): T throws Error {
+    return attempt() catch (E: e) {
+        yield fallback;
+    };
+    // errors other than E are returned
+}
+
+val raw = try orElse<text, NotFoundError>(() -> IO.parse(path).read(), "{}");
+```
+- The rules for handlers apply with `E`'s bound standing in for `E`: a handler `catch (E: e)` cannot match,
+  and is a compile error, if `E`'s bound has no class in common with the errors being handled.
+- Coverage is checked with the bound as well. A handler `catch (E: e)` only covers all of an error type `X` if `E`'s bound is `X` or a parent of it;
+  otherwise follow it with handlers for the rest.
+- An untyped handler after `catch (E: e)` has the errors not handled before it, which may still include errors of type `E`'s bound
+  that are not `E` itself.
 
 ## Lambdas
 A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,

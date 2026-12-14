@@ -8,7 +8,7 @@ and `supplier` a `Function<T>` (see functions.md).
 
 Functions that can fail are marked with `throws` and their error types;
 they return a `Result` (see errors.md).
-Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFileError extends IOError`, `ParseError`, `HttpError`, `ArgumentError`.
+Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFileError extends IOError`, `Never` (no errors; see errors.md), `ParseError`, `HttpError`, `ArgumentError`.
 
 ## Result
 ```
