@@ -117,11 +117,11 @@ enum MyEnum6 extends MyEnum4 {
 ```
 
 ### Enum.from
-`from(object)` returns the first value (in declaration order) that matches:
+`from(object)` returns the first value (in declaration order) that matches, and throws `NoMatchError` if none does:
 1. If the enum has constructor parameters: the first value whose first parameter equals the object.
    A `RegEx` parameter matches a `text` object if the whole text matches the pattern.
 2. Otherwise, or if nothing matched in 1: the value whose ordinal equals the object.
-3. Otherwise `null`.
+3. Otherwise it throws `NoMatchError` (see errors.md).
 
 ```
 class UseEnum {
@@ -134,12 +134,23 @@ class UseEnum {
         MyEnum.A.ordinal();  // the index of the value in the enum
         MyEnum2.A.value;     // the constructor parameter named value
 
-        // look up a value
-        MyEnum.from(2);         // MyEnum.C, by ordinal
-        MyEnum2.from(8);        // MyEnum2.C, by parameter
-        MyEnum3.from("test");   // MyEnum3.C, by RegEx
-        MyEnum4.from(2);        // MyEnum4.A, the first of A and D, which both match
-        MyEnum2.from(3);        // MyEnum2.D, no parameter matches, so by ordinal
+        // look up a value; assert panics if nothing matches
+        assert MyEnum.from(2);         // MyEnum.C, by ordinal
+        assert MyEnum2.from(8);        // MyEnum2.C, by parameter
+        assert MyEnum3.from("test");   // MyEnum3.C, by RegEx
+        assert MyEnum4.from(2);        // MyEnum4.A, the first of A and D, which both match
+        assert MyEnum2.from(3);        // MyEnum2.D, no parameter matches, so by ordinal
+
+        // a fallback when nothing matches
+        val e = MyEnum2.from(99) catch (NoMatchError: e) MyEnum2.A;
     }
 }
 ```
+
+### Enums as errors
+An enum can extend `Error` (or a class extending it); its values are then errors.
+See errors.md.
+
+### Fallible enum values
+The arguments of enum values can use `try`; handlers after the enum body decide what happens when one fails.
+See errors.md.

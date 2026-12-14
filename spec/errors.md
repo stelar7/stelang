@@ -24,7 +24,7 @@ global class ParseError extends Error {
 ```
 .message(): text
 .cause(): Error       // the error this one wraps, or null
-.wrap(Error): Error   // returns this error with its cause set
+.wrap(Error): Error   // returns this error with its cause set (a copy, for an enum error)
 ```
 
 ## Result
@@ -146,6 +146,7 @@ The default follows from what the construct does with the `Result`:
 | `catch`, ternary, `switch` expression, `Result`s inside `defer` | full |
 | `if`, `while`, `for`, `switch` statement     | optional |
 | `try`, `return`, `assert`                    | partial  |
+| enum value arguments (errors no handler matches panic) | partial, untyped allowed |
 | blocks, including lambda block bodies       | partial  |
 
 For partial coverage, an error that is passed on by being thrown must be accepted by the enclosing function's error type.
@@ -560,6 +561,62 @@ val raw = try orElse<text, NotFoundError>(() -> IO.parse(path).read(), "{}");
   otherwise follow it with handlers for the rest.
 - An untyped handler after `catch (E: e)` has the errors not handled before it, which may still include errors of type `E`'s bound
   that are not `E` itself.
+
+## Enums
+### Enums as error types
+An enum that extends `Error` (or a class extending it) is an error type, and each of its values is an error.
+```
+global enum DbError extends Error {
+    TIMEOUT("the query timed out"), LOCKED("the table is locked"), GONE("the connection was lost");
+    DbError(text: message) {
+        super(message);
+    }
+}
+
+function query(text: sql): Rows throws DbError {
+    if (!connected) throw DbError.GONE;
+    ...
+}
+```
+A handler can match a single value, or the whole enum:
+```
+val rows = query(sql) catch (DbError.TIMEOUT: e) {
+    yield try query(sql);         // try once more
+} catch (DbError.LOCKED: e) {
+    yield Rows.empty();
+} catch (DbError: e) {
+    // e is DbError.GONE: the only value not handled above
+    throw ServiceError("database unavailable").wrap(e);
+};
+```
+- A value handler `catch (Enum.VALUE: e)` matches that value only; `e` has the enum's type.
+- Handlers for every value of an enum cover the whole enum.
+- An enum error's values are constants, so `.wrap(cause)` returns a copy carrying the cause.
+  The copy still equals, and matches handlers for, the original value.
+
+### Enum.from
+`from` throws `NoMatchError` when no value matches (see classes.md):
+```
+val color = Color.from(input) catch (NoMatchError: e) Color.BLACK;
+val color = try Color.from(input);
+```
+
+### Fallible enum values
+The arguments of an enum value can use `try`. Handlers after the enum's closing brace handle those errors.
+Enum values are created when the enum is first used.
+```
+enum Icon {
+    SAVE(try Image.load("icons/save.png")),
+    OPEN(try Image.load("icons/open.png"));
+
+    Icon(Image: image);
+} catch (NotFoundError: e) {
+    yield Image.blank();          // used in place of the failed try
+}
+```
+- A handler can `yield` a value to use in place of the `try` expression that failed. Its type must match that expression.
+- A handler cannot `return` or `throw`, since there is no function to leave; it can `panic`.
+- Untyped handlers are allowed. An error no handler matches panics, with a message naming the enum value.
 
 ## Lambdas
 A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,
