@@ -1,6 +1,6 @@
 # Functions
 
-All functions are prefixed with the `function` keyword.
+All functions are prefixed with the `function` keyword. They are declared in a class, or directly in a module (see modules.md).
 Parameters and return types use the same `type: name` form as variables.
 A function without a return type returns nothing (`void`).
 A function that can fail returns a `Result<T, E>`, or uses the `throws` shorthand (see errors.md):
@@ -157,7 +157,7 @@ which is read with `for await`, in an `async` function or `async test`:
 async generate function pages(text: base): text throws HttpError, ParseError {
     for (i32: n = 1; ; n++) {
         val url = try Http.create("{base}?page={n}");
-        val body = (try await url.getAsync()).text();
+        val body = try await url.getAsync().text();
         if (body.size() == 0) return;          // no more pages
         yield body;
     }
@@ -190,7 +190,12 @@ x -> x * 2                       // one parameter needs no parentheses
     val t = s.trim();
     return t.size();
 }
+
+((a, b)) -> a * b                // one tuple parameter, taken apart
+((text: k, i32: v)) -> "{k}={v}" // the same, with types
 ```
+A parameter written as a tuple of names takes a tuple argument apart, like destructuring (see type.md):
+`pairs.map(((a, b)) -> a * b)` instead of `pairs.map(p -> p.0 * p.1)`. `_` skips an element.
 The return type is inferred from the body: the expression, or the `return` statements of a block.
 
 ### Function types

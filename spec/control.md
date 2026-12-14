@@ -204,7 +204,7 @@ A case label can be a pattern, which checks the shape of the subject and takes i
 ```
 _                       matches anything
 42, "text"              a value: matches if equal (==)
-..3, 1..5, 'a'..'z'     a range: matches the integers or chars it contains
+..3, 1..5, 0..<5, 'a'..'z'  a range: matches the integers or chars it contains
 i32                     a type: matches values of that type (or subclass, or trait implementation)
 val name                matches anything, and names it
 i32: name               matches values of that type, and names them as that type

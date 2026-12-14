@@ -226,6 +226,13 @@ trait <out T> Iterable {
     function forEach(Function<T, void>: action) { ... }
     function first(): Option<T> { ... }
     function count(): i64 { ... }
+    function count(Function<T, bool>: predicate): i64 { ... }
+    function sum(): T { ... }                                       // T must be Numeric; 0 when empty
+    function product(): T { ... }                                   // T must be Numeric; 1 when empty
+    function min(): Option<T> { ... }                               // T must be Comparable
+    function max(): Option<T> { ... }
+    function <K> groupBy(Function<T, K>: key): Map<K, List<T>> { ... }   // K must be Hashable
+    function <K> countBy(Function<T, K>: key): Map<K, i64> { ... }
     function any(Function<T, bool>: predicate): bool { ... }
     function all(Function<T, bool>: predicate): bool { ... }
     function <U> reduce(U: start, Function<U, T, U>: combine): U { ... }

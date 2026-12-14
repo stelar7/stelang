@@ -94,8 +94,20 @@ Option.empty()
 .isEmpty(): bool
 .value(): T             // panics if it is empty
 .valueOr(T): T
+.contains(T): bool      // holds this value: grid.at(p).contains('#')
 .map(function): Option<U>
 ```
+A plain `T` converts to an `Option<T>` wherever one is expected, so `Option.of` can usually be left out:
+```
+function find(text: name): Option<User> {
+    for (User: u : users) {
+        if (u.name == name) return u;        // the same as return Option.of(u);
+    }
+    return Option.empty();
+}
+Option<i32>: limit = 10;
+```
+The conversion is one level deep: a `T` does not become an `Option<Option<T>>`.
 An `Option<T>` is unwrapped and handled exactly like a `Result<T, NoValueError>`.
 Everything in this file about `Result` applies to it, with `NoValueError` as the error:
 ```
@@ -293,19 +305,25 @@ function loadConfig(text: path): text throws IOError, ParseError {
 }
 ```
 ### What try applies to
-`try` unwraps the first `Result` in the chain of calls, member accesses and indexes that follows it.
+`try` applies to the whole chain of calls, member accesses and indexes that follows it,
+and unwraps every `Result` or `Option` in it, at the point where it appears.
 The rest of the chain then works on the unwrapped value:
 ```
-try Io.parse(path).read().size()
-// Io.parse(path) is a Path, .read() is the first Result: it is unwrapped,
-// and .size() is called on the text
+try Io.parse(path).read().trim().size()
+// Io.parse(path) is a Path; .read() gives a Result, which is unwrapped;
+// .trim() and .size() are called on the text
+
+val user = try Json.parse(source).as<User>();
+// Json.parse gives a Result: unwrapped. .as<User>() gives another: unwrapped too.
 ```
-- Only that one `Result` is unwrapped. A later `Result` in the same chain needs its own `try`:
-  `try a().b()` where both return `Result`s gives a `Result` from `b()`; write `try (try a()).b()`.
+- The chain stops at its end: in `try a().b() + c()`, only `a().b()` is unwrapped, and `c()` is not.
+  Arguments inside the chain are separate expressions: `try f(g())` does not unwrap `g()`.
 - A variable holding a `Result` counts too: `try r.size()` unwraps `r`, then calls `.size()`.
-- If nothing in the chain is a `Result`, it is a compile error.
-- Handlers written right after a `try` expression belong to the `try`, even if the chain continued after the unwrapped `Result`:
-  `try a().size() catch (T: e) { yield 0; }` handles errors from `a()`.
+- If nothing in the chain is a `Result` or `Option`, it is a compile error.
+- The errors of every unwrapped `Result` (and `NoValueError` for each `Option`) are thrown, so the enclosing function's error type must accept them all.
+- Handlers written right after a `try` expression belong to the `try`, and handle errors from any part of its chain:
+  `try a().b().size() catch (T: e) { yield 0; }`.
+- To leave a later `Result` or `Option` wrapped, end the chain with parentheses: `(try a()).b()` unwraps only `a()`.
 
 ## return
 `return` with a `Result` returns it as it is. Coverage: **partial**; errors no handler matches are returned.
@@ -336,7 +354,7 @@ The enclosing function's error type must accept it.
 ```
 val config = assert loadConfig(path);
 ```
-`assert` unwraps the first `Result` in the chain after it, the same as `try`.
+`assert` unwraps every `Result` and `Option` in the chain after it, the same as `try`.
 
 The second argument works for a `Result` too.
 A text replaces the panic message; an `Error` is thrown instead, with the original error as its cause:
@@ -487,7 +505,7 @@ function copy(text: source, text: target) throws IOError {
     val reader = try Io.parse(source).open();
     defer reader.close() catch {};
 
-    try Io.parse(target).write(try reader.readText());
+    try Io.parse(target).write(try reader.readText());      // two chains, two trys
 }
 ```
 

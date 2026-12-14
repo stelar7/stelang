@@ -62,6 +62,7 @@ Option.empty(): Option<T>
 .isEmpty(): bool
 .value(): T                       // panics if it is empty
 .valueOr(T: fallback): T
+.contains(T: value): bool         // holds a value equal to value
 .map(Function<T, U>: mapper): Option<U>
 ```
 
@@ -101,6 +102,11 @@ text.of(char...: chars): text                 // text.of('a', 'b') is "ab"
 .size(): i32                                  // in characters (Unicode code points)
 .stretch(i32: length): text                   // repeats or cuts the text to exactly length characters
 .split(RegEx: separator): text[]
+.split(text: separator): text[]               // split at an exact text: "a|b".split("|")
+.words(): text[]                              // split at runs of whitespace, without empty parts
+.paragraphs(): text[]                         // split at blank lines
+.ints(): List<i64>                            // every whole number in the text, with its sign: "x=-3, y=4" gives [-3, 4];
+                                              // panics if one does not fit in an i64
 .lines(): text[]                              // split at line breaks ("\n" or "\r\n")
 .join(text[]: parts): text                    // ", ".join(["a", "b"]) is "a, b"
 .trim(): text
@@ -354,6 +360,8 @@ Map.empty(): Map<K, V>
 .putAll(Map<K, V>: other)
 .putIfAbsent(K: key, V: value): bool      // true if it was added
 .putIfPresent(K: key, V: value): bool     // true if it was replaced
+.update(K: key, V: initial, Function<V, V>: change): V   // change(the value, or initial if missing); stores and returns it
+.getOrPut(K: key, Function<V>: create): V // the value, adding create() first if missing
 .remove(K: key): Option<V>
 
 .hasKey(K: key): bool
@@ -408,7 +416,7 @@ global data class User(text: name, i32: age, @json("e-mail") Option<text>: email
 impl ToJson for User;
 impl FromJson for User;
 
-val u = try (try Json.parse("{{\"name\": \"Ada\", \"age\": 36}}")).as<User>();   // email is empty
+val u = try Json.parse("{{\"name\": \"Ada\", \"age\": 36}}").as<User>();   // email is empty
 Json.from(u).toText();     // {"name": "Ada", "age": 36, "e-mail": null}
 ```
 - Each field is an object member with the field's name, or the name in `@json("...")`.

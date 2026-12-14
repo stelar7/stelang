@@ -37,7 +37,7 @@ The language has a fixed set of annotations; programs cannot define their own.
 | `@timeout(i32: seconds)` | `test` | the test fails if it runs longer |
 | `@inline` | function | asks the compiler to inline calls to it; a hint only |
 | `@allow(text: warning)` | any declaration | turns off a named compile warning inside it |
-| `@main` | static function | marks the entry point, when a module has more than one class with `main` |
+| `@main` | function | marks the entry point, when a module has more than one `main` |
 | `@json(text: name)` | field, data class parameter | the member name used by derived `ToJson` and `FromJson` (see builtin.md) |
 
 An annotation on a declaration it does not apply to is a compile error.

@@ -28,13 +28,13 @@ Examples that declare the same name twice in a row show alternatives; each line 
 A program is compiled from one module, its entry module, and the modules it imports.
 Source files end in `.st7`.
 
-The program starts at a `static function main` in a class of the entry module.
-There must be exactly one, or one marked `@main` (see docs.md). It takes no parameters (use `System.args()` for the command line), and has one of these forms:
+The program starts at a function `main` of the entry module: a module function, or a `static function main` in one of its classes.
+There must be exactly one, or one marked `@main` (see docs.md). It takes no parameters (use `System.args()` for the command line), and has one of these forms (with `static` in a class):
 ```
-static function main()                     // exits with code 0
-static function main(): i32                // exits with the returned code
-static function main() throws E            // an error is printed, and the program exits with code 1
-static function main(): i32 throws E
+function main()                     // exits with code 0
+function main(): i32                // exits with the returned code
+function main() throws E            // an error is printed, and the program exits with code 1
+function main(): i32 throws E
 ```
 Any of these can also be `async` (see concurrency.md).
 A panic prints its message and a stack trace, and exits with a non-zero code (see errors.md).

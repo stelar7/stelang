@@ -151,14 +151,14 @@ From highest to lowest. Binary operators of equal precedence are left-associativ
 Assignment is a statement, not an operator (see below).
 ```
 1.  ()  []  .  ?.  x++  x--             call, index, member, optional member, postfix
-2.  ++x  --x  +x  -x  !  try  assert  await   prefix / unary (`try`, `assert` and `await` apply to the chain after them, see errors.md)
+2.  ++x  --x  +x  -x  !  try  assert  await   prefix / unary (`try`, `assert` and `await` apply to the whole chain after them, see errors.md)
 3.  *  /  %  *%
 4.  +  -  +%  -%
 5.  <<  >>
 6.  &
 7.  ^
 8.  |
-9.  ..                                   range
+9.  ..  ..<                              range (`..<` leaves out the end)
 10. <  <=  >  >=  ==  !=  <=>  ===  !== comparison (chainable, see above; `<=>`, `===` and `!==` are not)
     is                                   pattern test (see control.md); not chainable
 11. &&

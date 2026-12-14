@@ -227,6 +227,10 @@ val     arr = 1..3;     // ranges are inclusive on both ends
 // [0, 1, 2, 3]
 val     arr = ..3;      // a range without a start begins at 0
 
+// [0, 1, 2]
+val     arr = 0..<3;    // ..< leaves out the end: 0..<n has n values
+val     arr = ..<3;     // the same
+
 // first element
 arr[0]
 // second element
@@ -239,16 +243,18 @@ arr[-2]
 ```
 Indexing with `[]` outside `-size .. size - 1` panics (see errors.md).
 Use `.get(index)` for an `Option` instead.
+`.indices()` gives every valid index, `0..<size()`: `for (i32: i : arr.indices())`. Lists and text have it too.
 
 ### Slicing
-Indexing with a range written in the brackets (`a..b`, `..b` or `a..`) gives a new array with those elements.
-Only that syntax slices: a variable holding a range is an array (`i32[]`, or `char[]` for `'a'..'z'`), and indexing with an array is a compile error. Both ends are included, like ranges.
+Indexing with a range written in the brackets (`a..b`, `a..<b`, `..b`, `..<b` or `a..`) gives a new array with those elements.
+Only that syntax slices: a variable holding a range is an array (`i32[]`, or `char[]` for `'a'..'z'`), and indexing with an array is a compile error. Both ends are included with `..`; `..<` leaves out the end.
 `a..` (only inside `[]`) goes to the end.
 ```
 val arr = [10, 20, 30, 40, 50];
 arr[1..3];       // [20, 30, 40]
 arr[..1];        // [10, 20]
 arr[3..];        // [40, 50]
+arr[1..<3];      // [20, 30]
 "hello"[1..3];   // "ell": text slices by character
 list[2..];       // a List is sliced the same way
 ```
@@ -259,6 +265,7 @@ list[2..];       // a List is sliced the same way
 Arrays have:
 ```
 .size(): i32
+.indices(): i32[]               // 0..<size()
 .get(i32): Option<T>
 .asList(): List<T>
 ```

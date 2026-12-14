@@ -59,7 +59,10 @@ module       = { import } , { topDecl } ;
 import       = "import" , ( "*" | importName , { "," , importName } ) , "from" , text , ";" ;
 importName   = identifier , [ "as" , identifier ] ;
 
-topDecl      = { annotation } , ( classDecl | enumDecl | traitDecl | implDecl | testDecl | aliasDecl ) ;
+topDecl      = { annotation } , ( classDecl | enumDecl | traitDecl | implDecl | testDecl | aliasDecl
+                               | moduleFunction | constDecl ) ;
+moduleFunction = [ "global" ] , [ "pure" ] , [ "async" ] , [ "generate" ] ,
+               "function" , [ typeParams ] , identifier , parameters , returnType , block ;
 annotation   = "@" , identifier , [ "(" , [ arguments ] , ")" ] ;
 testDecl     = [ "async" ] , "test" , text , block ;
 ```
@@ -192,7 +195,7 @@ simplePattern = "_"
                                                          (* an enum value with data, or a data class *)
              | type                                                       (* a type test *)
              | shift                                                      (* a value *)
-             | [ shift ] , ".." , shift ;                                 (* a range: ..3, 1..5 *)
+             | [ shift ] , rangeOp , shift ;                              (* a range: ..3, 1..5, 0..<n *)
 default      = "default" , ":" , block ;
 
 elseHandlers = elseHandler , { elseHandler } ;
@@ -214,7 +217,9 @@ expression   = lambda | catchExpr ;
 lambda       = lambdaParams , "->" , ( expression | block ) ;
 lambdaParams = identifier
              | "(" , [ lambdaParam , { "," , lambdaParam } ] , ")" ;
-lambdaParam  = [ type , [ "..." ] , ":" ] , identifier , [ "..." ] ;
+lambdaParam  = [ type , [ "..." ] , ":" ] , identifier , [ "..." ]
+             | "(" , namePart , "," , namePart , { "," , namePart } , ")"      (* a tuple, taken apart *)
+             | "(" , typedPart , "," , typedPart , { "," , typedPart } , ")" ;
 
 catchExpr    = ternary , { catchHandler } ;
 ternary      = elvis , [ "?" , ternary , ":" , ternary ] ;           (* right-associative *)
@@ -223,7 +228,8 @@ logicalOr    = andExpr , { "||" , andExpr } ;
 andExpr      = comparison , { "&&" , comparison } ;
 comparison   = range , ( { compareOp , range } | "is" , simplePattern ) ;   (* chains; see operators.md *)
 compareOp    = "==" | "!=" | "<" | "<=" | ">" | ">=" | "<=>" | "===" | "!==" ;
-range        = bitOr , [ ".." , bitOr ] | ".." , bitOr ;
+range        = bitOr , [ rangeOp , bitOr ] | rangeOp , bitOr ;
+rangeOp      = ".." | "..<" ;                              (* "..<" excludes the end *)
 bitOr        = bitXor , { "|" , bitXor } ;
 bitXor       = bitAnd , { "^" , bitAnd } ;
 bitAnd       = shift , { "&" , shift } ;
@@ -263,9 +269,10 @@ These are resolved by the rules below, not by the grammar alone.
    and then `{` is an error handler. An `else` branch whose statement starts with `(` must be wrapped in braces.
 4. **`catch` after `}`.** A `catch` after the closing brace of a block or `switch` belongs to that block or `switch`
    (see errors.md). To catch a `Result` a `switch` expression yields, wrap the switch in parentheses.
-5. **`try` and `assert`.** Their operand is the whole `postfix` chain after them; they unwrap the first `Result` or `Option` in it.
+5. **`try` and `assert`.** Their operand is the whole `postfix` chain after them; they unwrap every `Result` and `Option` in it.
+   `await` takes the same operand, and waits for the first `Task` in it; the rest of the chain works on the task's value.
    `catch` handlers directly after a `try` expression, or after `return expression`, belong to the `try` or `return`.
-   `await` takes the same operand: `try await f()` awaits `f()`, then unwraps the `Result` the task gives.
+   `try await f().g()` awaits `f()`, then unwraps the `Result` the task gives and any `Result` from `.g()`.
 6. **`as`.** `as` is only allowed at the top level of a `condition`: around the whole condition expression.
    In a `catchHandler` or `import` it is part of those rules instead.
 7. **Case patterns.** In a `case`, a top-level `|` separates alternatives. Write `(a | b)` for a bitwise or.
