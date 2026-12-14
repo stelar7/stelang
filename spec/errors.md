@@ -642,25 +642,26 @@ val config = Config(path) catch (NotFoundError: e) {
 A constructor that calls a fallible `super(...)` must handle it like any other call: `try super(...)`.
 
 ### Fallible initializers
-Field and `const` initializers can use `try`:
+Field and `const` initializers handle their own errors, with `catch` or `assert` on the expression:
 ```
 global class Theme {
-    const ICON = try Image.load("icons/app.png");
-    Image: background = try Image.load("images/bg.png");
-    ...
+    const ICON = Image.load("icons/app.png") catch Image.blank();
+    const LOGO = assert Image.load("icons/logo.png");        // panics if missing
+    Image: background = Image.load("images/bg.png") catch (NotFoundError: e) {
+        yield Image.blank();
+    };
 }
 ```
 - A `const` is initialized when the class is first used. A field is initialized when an instance is created, before the constructor body runs.
-- In a fallible constructor, an error from a field initializer that no class handler handles is thrown from the constructor.
-- Otherwise (a `const`, or a constructor that cannot fail) an unhandled error panics, with a message naming the field.
+- A field initializer can also use `try` if every constructor of the class can fail with that error:
+  the error is then thrown from the constructor. `try` in a `const` initializer is a compile error.
 
 ### Class handlers
-Handlers after a class's closing brace apply to the whole class: to its initializers, and to errors leaving
-any of its functions or constructors. They run after a function's own handlers, for errors those did not handle.
+Handlers after a class's closing brace apply to errors leaving any of the class's functions and constructors.
+They run after a function's own handlers, for errors those did not handle.
+They do not apply to initializers.
 ```
 global class UserService {
-    const DEFAULT_AVATAR = try Image.load("avatar.png");
-
     global function find(i32: id): User throws ServiceError {
         return try db.query("...", id).first();
     }
@@ -668,23 +669,15 @@ global class UserService {
     global function rename(i32: id, text: name) throws ServiceError {
         try db.update("...", id, name);
     }
-} catch (NotFoundError: e) {
-    yield Image.blank();                                    // for DEFAULT_AVATAR
 } catch (DbError: e) {
-    throw ServiceError("database failure").wrap(e);         // for find and rename
+    throw ServiceError("database failure").wrap(e);
 }
 ```
-What a handler applies to depends on how it ends:
-- `yield value` replaces a failed `try` in an initializer, as with [fallible enum values](#fallible-enum-values); such a handler only applies to initializers.
-- `throw` or `return` leave a function; such a handler only applies to functions and constructors.
-  It must be valid in every function it applies to: a `throw` must be accepted by each function's error type,
-  and a `return value` must match each function's return type.
-- `panic` is valid everywhere.
-- A handler with several ways to end applies only where all of them are valid.
-
-Because class handlers are checked against every function, errors they handle do not need to be in a function's error type:
-in the example, `find` can `try` a query that throws `DbError` while declaring only `ServiceError`.
-Errors no handler matches leave the function as usual, or panic in an initializer.
+- A class handler must `return`, `throw` or `panic`, and be valid in every function it applies to:
+  a `throw` must be accepted by each function's error type, and a `return value` must match each function's return type.
+- Errors a class handler handles do not need to be in a function's error type:
+  in the example, `find` can `try` a query that throws `DbError` while declaring only `ServiceError`.
+- Errors no handler matches leave the function as usual.
 
 ## Lambdas
 A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,

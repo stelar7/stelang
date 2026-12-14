@@ -157,5 +157,5 @@ The arguments of enum values can use `try`; handlers after the enum body decide 
 See errors.md.
 
 ### Handlers in classes
-Field and `const` initializers can use `try`, and handlers after a class's closing brace
-apply to its initializers and to errors leaving any of its functions. See errors.md.
+Field and `const` initializers handle their own errors with `catch` or `assert`.
+Handlers after a class's closing brace apply to errors leaving any of its functions and constructors. See errors.md.
