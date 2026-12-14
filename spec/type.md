@@ -126,3 +126,9 @@ arr[-1]
 arr[-2]
 ```
 Indexing outside `-size .. size - 1` panics (see errors.md).
+
+Arrays have:
+```
+.size(): i32
+.asList(): List<T>
+```

@@ -146,7 +146,7 @@ The default follows from what the construct does with the `Result`:
 | `catch`, ternary, `switch` expression, `Result`s inside `defer` | full |
 | `if`, `while`, `for`, `switch` statement     | optional |
 | `try`, `return`, `assert`                    | partial  |
-| blocks                                       | partial  |
+| blocks, including lambda block bodies       | partial  |
 
 For partial coverage, an error that is passed on by being thrown must be accepted by the enclosing function's error type.
 
@@ -511,6 +511,35 @@ defer {
     System.output("could not close: " + e.message());
 }
 ```
+
+## Lambdas
+A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,
+its return type is inferred as a `Result` of those errors.
+```
+val parse = (text: s) -> try parseDigit(s) * 2;
+// Function<text, Result<i32, ParseError>>
+```
+Handlers work in lambdas as everywhere else:
+- In an expression body, handlers belong to the expression, by the rules of that expression:
+```
+val parse = (text: s) -> parseDigit(s) catch 0;                   // Function<text, i32>
+val parse = (text: s) -> try loadDigit(s) catch (NotFoundError: e) 0;
+// NotFoundError is handled; other errors make it a Function<text, Result<i32, IOError | ParseError>>
+```
+  As in a ternary, a handler on an expression body is an expression, not a block, and needs no `yield`.
+- A block body is a block: its handlers come after the closing brace and must `return` or `throw`,
+  like the handlers on a function body:
+```
+val parse = (text: s) -> {
+    val d = try parseDigit(s);
+    return d * 2;
+} catch (ParseError: e) {
+    return -1;
+};
+// Function<text, i32>
+```
+- A lambda whose `Function` type is given cannot throw errors that type does not allow;
+  handle them in the lambda instead.
 
 # Panics
 A panic prints its message and a stack trace, and ends the program with a non-zero exit code.

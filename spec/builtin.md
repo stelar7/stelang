@@ -3,6 +3,9 @@
 Argument names in these lists: `int` is any integer type, `float` any float type,
 `a...` means any number of arguments.
 
+`predicate` is a `Function<T, bool>`, `function` a `Function<T, U>`, `comparator` a `Function<T, T, i32>`
+and `supplier` a `Function<T>` (see functions.md).
+
 Functions that can fail are marked with `throws` and their error types;
 they return a `Result` (see errors.md).
 Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFileError extends IOError`, `ParseError`, `HttpError`, `ArgumentError`.
@@ -199,6 +202,7 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFile
 .distinct()
 .filter(predicate)
 .map(function)
+.forEach(function)
 .reduce(start_value, function)
 
 .get(index)
@@ -229,6 +233,7 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFile
 .distinct()
 .filter(predicate)
 .map(function)
+.forEach(function)
 .reduce(start_value, function)
 .sorted(comparator)
 
