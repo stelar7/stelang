@@ -533,7 +533,7 @@ val config = try retry(3, () -> loadConfig(path));
 A type parameter can be inferred as a union of error types.
 
 ### Never
-`Never` is the error type with no errors. `Result<T, Never>` always holds a value,
+`Never` is the error type with no errors. It counts as a subclass of every error class, so it satisfies any bound. `Result<T, Never>` always holds a value,
 and a function that `throws Never` can be called without `try` or `catch`.
 A value of type `T`, or a lambda returning one, is accepted where a `Result<T, Never>` is expected,
 so a generic function can be given something that cannot fail:
