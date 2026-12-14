@@ -19,6 +19,27 @@ function <T> name(T: value): T {
 }
 ```
 
+## Default and named arguments
+A parameter can have a default value, used when the call leaves it out.
+Any argument can be passed by name, as `name: value`, after the positional ones.
+```
+function connect(text: host, i32: port = 80, bool: secure = false, Duration: timeout = Duration.of(TimeField.SECONDS, 30)) { }
+
+connect("example.com");                          // port 80, not secure
+connect("example.com", 443, true);
+connect("example.com", secure: true);            // port keeps its default
+connect(host: "example.com", timeout: Duration.ZERO, port: 8080);   // named arguments in any order
+```
+- Parameters with defaults come after those without, and before a variable-arguments parameter.
+- A default is evaluated at each call that uses it, and can use earlier parameters: `i32: end = start + 10`.
+- Each parameter is given at most once, positionally or by name. A variable-arguments parameter cannot be named.
+- Parameter names are part of a function's public API: renaming one can break callers.
+- An `override` keeps the parent's defaults and parameter names; it cannot change them.
+- Overloads must not make a call ambiguous: if a call matches several overloads once defaults are filled in, it is a compile error.
+- Constructors take defaults and named arguments the same way.
+- Calls through a `Function` value are always positional, with every argument given: `Function` types have no names or defaults.
+  Lambdas cannot have defaults.
+
 ## Variable arguments
 The last parameter can take any number of arguments, marked with `...` after its type.
 Inside the function it is an array.

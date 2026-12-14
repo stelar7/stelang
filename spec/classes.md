@@ -60,6 +60,24 @@ a.balance = 100;             // compile error: the setter is private
 ```
 A property without a `set` can only be assigned in an initializer or in a constructor.
 
+### Read-only fields
+Fields can always be changed by their class. For a value that is set once and never changes, use a property with only `get;`.
+Without `global`, it is private, like a field:
+```
+class Session {
+    text: token { get; }                      // private and read-only: a read-only field
+    global i64: created { get; } = System.millis();
+
+    Session(text: token) {
+        this.token = token;                   // ok: in the constructor
+    }
+
+    function refresh() {
+        token = "new";                        // compile error: token has no set
+    }
+}
+```
+
 ### Accessors with bodies
 `get` and `set` can have bodies. In a `set`, `value` is the new value;
 in either, `field` is the value stored by the property.
@@ -191,9 +209,11 @@ A data class gets:
 - `Equatable`, `Hashable` and `ToText` from its fields (see [deriving](traits.md#deriving)),
   each only if every field implements it
 - destructuring into a tuple of its fields, as in `val (x, y) = p`, and the pattern `Point(val x, val y)` in a `case` or `is`
+- `.with(...)`: a copy with some fields changed, given as named arguments (see functions.md): `p.with(x: 3)`
 
 Rules:
-- Its fields cannot be changed. To change one, create a new value: `Point(p.x + 1, p.y)`.
+- Its fields cannot be changed. To change one, create a changed copy: `p.with(x: p.x + 1)`.
+- The parameters can have defaults: `data class Options(bool: verbose = false, i32: depth = 3);`
 - The body may add functions, properties without storage, consts, operators and `impl`s elsewhere, but no fields and no other constructor.
 - A data class is closed: it cannot be `open` or `abstract`, and cannot extend another class.
   It can be generic: `data class <T> Pair(T: first, T: second);`

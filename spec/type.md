@@ -6,6 +6,7 @@ i8  i16  i32  i64     signed integers
 u8  u16  u32  u64     unsigned integers
 f32  f64              floating point
 bool
+char                  one Unicode code point
 text
 T[]                   array of T
 Option<T>             a T, or nothing (see errors.md)
@@ -42,8 +43,24 @@ that only ends after the quotes
 Escapes in single-line text: `\n \t \r \\ \" \0 \u{1F600}`.
 Multiline text is raw: no escapes are processed.
 
-There is no separate character type: a character is a `text` of size 1.
 `size()` and indexes count Unicode code points.
+
+### char
+A `char` is one Unicode code point, written in single quotes: `'a'`, `'\n'`, `'\''`, `'\u{1F600}'`.
+Text escapes work in char literals, plus `\'`.
+```
+for (char: c : "héllo") { }          // a text is Iterable<char>
+"héllo".at(1);                       // Option<char>: 'é'
+u32('A');                            // 65: the code point
+char.of(65);                         // Option<char>: 'A' (empty if not a valid code point)
+"ab" + 'c';                          // "abc": `+` with a text converts the char
+"{'x'}";                             // "x"
+'a'..'e';                            // a char[]: ['a', 'b', 'c', 'd', 'e']
+```
+- `char` is `Equatable`, `Comparable` (by code point), `Hashable` and `ToText`, but not `Numeric`: `'a' + 1` is a compile error.
+- A char range works as a case pattern: `case 'a'..'z':`.
+- Slicing a text gives a text, not chars: `"hello"[1..3]` is `"ell"`.
+
 
 ### Building text
 Values can be put into text in two ways. Both use the `ToText` trait (see traits.md).
@@ -244,3 +261,30 @@ Arrays have:
 .get(i32): Option<T>
 .asList(): List<T>
 ```
+
+## Type aliases
+`type` gives another name to a type. The alias and the type are the same, and can be mixed freely:
+```
+type Handler = Function<Request, Result<Response, HttpError>>;
+type <T> Pair = (T, T);
+
+Handler: h = req -> Response.ok();
+Pair<i32>: p = (1, 2);
+```
+`distinct type` makes a new type with the same values, which does not mix with the original:
+```
+distinct type UserId = i64;
+distinct type OrderId = i64;
+
+val u = UserId(42);          // created by calling it
+u.value;                     // 42: the i64 inside
+function find(UserId: id): Option<User> { }
+find(u);                     // ok
+find(42);                    // compile error: an i64 is not a UserId
+find(OrderId(42));           // compile error
+```
+- A distinct type gets `Equatable`, `Hashable`, `Comparable` and `ToText` from the original if it has them, comparing only with itself.
+  It gets no other functions or operators; add them with `impl` or a trait (see traits.md).
+- Aliases are declared at the top level of a module or in a class, like classes; `global` exports them.
+- An alias cannot refer to itself, directly or through other aliases.
+- `type` and `distinct` are keywords only at the start of these declarations.

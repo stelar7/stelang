@@ -211,6 +211,25 @@ Numbers, `bool`, `text`, enums, arrays, tuples, `List`, `Set`, `Map`, `Option` a
 ```
 trait <out T> Iterable {
     function iterator(): Iterator<T>;
+
+    // lazy: each gives an Iterable that computes its values as they are read
+    function <U> map(Function<T, U>: mapper): Iterable<U> { ... }
+    function filter(Function<T, bool>: predicate): Iterable<T> { ... }
+    function take(i32: count): Iterable<T> { ... }
+    function skip(i32: count): Iterable<T> { ... }
+    function takeWhile(Function<T, bool>: predicate): Iterable<T> { ... }
+    function <U> zip(Iterable<U>: other): Iterable<(T, U)> { ... }    // stops at the shorter one
+    function enumerate(): Iterable<(i32, T)> { ... }                // (index, value), from 0
+
+    // eager: read the values now
+    function forEach(Function<T, void>: action) { ... }
+    function first(): Option<T> { ... }
+    function count(): i64 { ... }
+    function any(Function<T, bool>: predicate): bool { ... }
+    function all(Function<T, bool>: predicate): bool { ... }
+    function <U> reduce(U: start, Function<U, T, U>: combine): U { ... }
+    function asList(): List<T> { ... }
+    function asStream(): Stream<T> { ... }
 }
 
 trait <out T> Iterator {
@@ -218,7 +237,15 @@ trait <out T> Iterator {
 }
 ```
 Anything `Iterable` can be used in a `for (T: x : container)` loop.
-Arrays, `text` (by character), `List`, `Set`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
+The default functions work on every `Iterable`, including generators (see functions.md):
+```
+for ((i32: i, text: name) : names.enumerate()) { }
+naturals().filter(n -> n % 2 == 0).map(n -> n * n).take(5).asList();   // [0, 4, 16, 36, 64]
+```
+A lazy `Iterable` can be read again: each read starts over. A type's own functions with the same name win,
+so `List.map` still gives a `List` and `Stream.filter` a `Stream`.
+
+Arrays, `text` (as `char`s), `List`, `Set`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
 
 ### Numeric
 ```

@@ -60,6 +60,19 @@ Option.empty(): Option<T>
 .map(Function<T, U>: mapper): Option<U>
 ```
 
+## char
+```
+char.of(u32: code): Option<char>  // empty if code is not a valid code point
+.isDigit(): bool
+.isLetter(): bool
+.isWhitespace(): bool
+.isUpperCase(): bool
+.isLowerCase(): bool
+.toUpperCase(): char
+.toLowerCase(): char
+.digitValue(): Option<i32>        // '7' gives 7
+```
+
 ## bool
 ```
 .toggle(): bool                   // !this
@@ -67,7 +80,8 @@ Option.empty(): Option<T>
 
 ## text
 ```
-.at(i32: index): Option<text>                 // the character at index; negative counts from the end
+.at(i32: index): Option<char>                 // the character at index; negative counts from the end
+.chars(): char[]
 .contains(text: part): bool
 .startsWith(RegEx: pattern): bool
 .endsWith(RegEx: pattern): bool

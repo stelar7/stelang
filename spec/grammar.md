@@ -15,6 +15,7 @@ hex          = "0x" , hexDigit , { hexDigit | "_" } ;
 binary       = "0b" , ( "0" | "1" ) , { "0" | "1" | "_" } ;
 intSuffix    = "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32" | "u64" ;
 float        = decimal , "." , decimal , [ "f32" | "f64" ] ;
+char         = "'" , ( charChar | escape | "\\'" ) , "'" ;     (* one code point *)
 
 text         = '"' , { textChar | escape | interpolation } , '"'
              | '"""' , { anyChar | interpolation } , '"""' ;   (* raw: no escapes *)
@@ -37,6 +38,7 @@ Some words are keywords only in one place, and ordinary identifiers elsewhere (s
 - `field` and `value` inside an accessor
 - `in` and `out` before a type parameter's name
 - `data` before `class`, and `generate` before `function`
+- `type` and `distinct` at the start of a type alias
 - `_` in a destructuring, `case` or `is` pattern, where it matches anything (it is never an identifier)
 
 Any word, keywords included, can be a **member name**: after `.` or `?.`, and as the name of a function or
@@ -50,7 +52,7 @@ module       = { import } , { topDecl } ;
 import       = "import" , ( "*" | importName , { "," , importName } ) , "from" , text , ";" ;
 importName   = identifier , [ "as" , identifier ] ;
 
-topDecl      = { annotation } , ( classDecl | enumDecl | traitDecl | implDecl | testDecl ) ;
+topDecl      = { annotation } , ( classDecl | enumDecl | traitDecl | implDecl | testDecl | aliasDecl ) ;
 annotation   = "@" , identifier , [ "(" , [ arguments ] , ")" ] ;
 testDecl     = [ "async" ] , "test" , text , block ;
 ```
@@ -74,12 +76,14 @@ traitFunction = { annotation } , [ "static" ] , "function" , [ typeParams ] , me
                ( ";" | block )
              | { annotation } , property ;
 
+aliasDecl    = [ "global" ] , [ "distinct" ] , "type" , [ typeParams ] , identifier , "=" , type , ";" ;
+
 implDecl     = "impl" , type , "for" , type ,
                ( "{" , { { annotation } , ( function | property ) } , "}" | ";" ) ;   (* ";" derives it *)
 
 member       = { annotation } , memberDecl ;
 memberDecl   = field | property | constDecl | constructor | function | operatorDecl
-             | [ "protected" ] , ( classDecl | enumDecl | traitDecl ) ;   (* nested; private unless global or protected *)
+             | [ "protected" ] , ( classDecl | enumDecl | traitDecl | aliasDecl ) ;   (* nested; private unless global or protected *)
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = [ "global" ] , "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
 constructor  = [ "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
@@ -96,7 +100,7 @@ operatorDecl = "operator" , operatorSymbol , parameters , returnType , block ;
 operatorSymbol = "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "<<" | ">>" | "!" | "[]" | "[]=" ;
 
 parameters   = "(" , [ parameter , { "," , parameter } ] , ")" ;
-parameter    = type , [ "..." ] , ":" , identifier ;
+parameter    = type , [ "..." ] , ":" , identifier , [ "=" , expression ] ;   (* a default *)
 returnType   = [ ":" , type ] , [ throwsClause ] ;
 throwsClause = "throws" , type , { "," , type } ;
 
@@ -222,7 +226,7 @@ postfix      = primary , { ( "." | "?." ) , memberName , [ typeArgs ]
                          | "[" , bitOr , ".." , "]"           (* a slice to the end *)
                          | "++" | "--" } ;
 arguments    = argument , { "," , argument } ;
-argument     = expression , [ "..." ] ;
+argument     = [ identifier , ":" ] , expression , [ "..." ] ;   (* a named argument *)
 
 primary      = literal
              | identifier , [ typeArgs ]
@@ -233,7 +237,7 @@ primary      = literal
              | switch , [ elseHandlers ]
              | "assert" , "(" , expression , "," , expression , ")" ;
 
-literal      = integer | float | text | "true" | "false" ;
+literal      = integer | float | char | text | "true" | "false" ;
 ```
 
 ## Notes on ambiguities
@@ -269,3 +273,5 @@ These are resolved by the rules below, not by the grammar alone.
 11. **Statement-only assignment.** Assignment is not an expression, so `=` never appears inside an expression.
 12. **`assert`.** `assert x` checks a `bool` condition, or unwraps a `Result` or `Option` (see errors.md).
     `assert(a, b)` with two arguments adds a message or an error to throw; `assert(a)` is the one-argument form in parentheses.
+13. **Named arguments.** In an argument list, `identifier :` at the start of an argument names it.
+    No expression starts with `identifier :`, so this needs one token of lookahead.
