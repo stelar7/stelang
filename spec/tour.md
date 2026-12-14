@@ -1,13 +1,13 @@
 # A tour of stelang
 
-This tour solves the first five puzzles of [Advent of Code 2024](https://adventofcode.com/2024) in stelang.
+This tour solves the first ten puzzles of [Advent of Code 2024](https://adventofcode.com/2024) in stelang.
 Each section sums up the puzzle in a few words, shows a full solution, and points to the reference files
 for the features it uses. The puzzle texts and inputs are on the Advent of Code site; each player gets their own input.
 
 Every solution is its own program. It reads the input file named on the command line, and prints both answers.
 
 ## Reading the input
-All five days start the same way, so the shared code lives in one module:
+Every day starts the same way, so the shared code lives in one module:
 ```
 // aoc/input.st7
 global class Input {
@@ -312,6 +312,353 @@ class Day05 {
 - `sorted == pages` compares two lists element by element (see [type.md](type.md#equality)).
 - The ternaries nest to the right: `c1 ? -1 : c2 ? 1 : 0` (see [operators.md](operators.md#ternary)).
 - `"\\|"` is a backslash and a bar in normal text: escapes are processed, unlike in raw text (see Day 3).
+
+## A shared grid
+Days 6, 8 and 10 are grid puzzles too, so Day 4's grid grows into a module of its own,
+with a `Point` that has operators:
+```
+// aoc/grid.st7
+global data class Point(i32: x, i32: y) {
+    global const UP = Point(0, -1);
+    global const NEIGHBOURS = [Point(0, -1), Point(1, 0), Point(0, 1), Point(-1, 0)];
+
+    operator + (Point: a, Point: b): Point { return Point(a.x + b.x, a.y + b.y); }
+    operator - (Point: a, Point: b): Point { return Point(a.x - b.x, a.y - b.y); }
+
+    /// The direction a quarter turn clockwise from this one (y grows downwards).
+    global function turnRight(): Point { return Point(-y, x); }
+}
+
+global class Grid {
+    char[][]: cells { get; }
+    global i32: width { get; }
+    global i32: height { get; }
+
+    Grid(text[]: rows) {
+        cells = rows.asList().map(row -> row.chars()).asArray();
+        width = rows[0].size();
+        height = rows.size();
+    }
+
+    global function contains(Point: p): bool {
+        return p.x >= 0 && p.x < width && p.y >= 0 && p.y < height;
+    }
+
+    /// The cell at p; panics outside the grid, like an array.
+    operator [] (Grid: grid, Point: p): char { return grid.cells[p.y][p.x]; }
+    operator []= (Grid: grid, Point: p, char: c) { grid.cells[p.y][p.x] = c; }
+
+    /// The cell at p, or empty outside the grid.
+    global function at(Point: p): Option<char> {
+        return contains(p) ? Option.of(this[p]) : Option.empty();
+    }
+
+    /// Every point of the grid, row by row.
+    global generate function points(): Point {
+        for (i32: y : ..(height - 1)) {
+            for (i32: x : ..(width - 1)) {
+                yield Point(x, y);
+            }
+        }
+    }
+
+    global function find(char: c): List<Point> {
+        return points().filter(p -> this[p] == c).asList();
+    }
+}
+```
+- `Point` is a data class with operators: `a + b` calls `operator +` (see [operators.md](operators.md#operator-overloading)).
+  Its consts are data class instances, built by the compiler.
+- `grid[p]` and `grid[p] = c` are index operators (see [operators.md](operators.md#index-operators)).
+- `points()` is a generator method, and `filter` works on it lazily.
+
+## Day 6: the guard's walk
+The input is a map with obstacles (`#`) and a guard (`^`) facing up. The guard walks forward, and turns right
+whenever an obstacle is straight ahead. **Part 1:** count the cells the guard visits before leaving the map.
+**Part 2:** count the cells where one new obstacle would trap the guard in a loop.
+```
+// day06.st7
+import Grid, Point from "aoc/grid";
+import Input from "aoc/input";
+
+class Day06 {
+    /// The cells the guard visits, or empty if the guard walks in a loop.
+    static function walk(Grid: grid, Point: start): Option<Set<Point>> {
+        val seen = Set.empty<(Point, Point)>();
+        Point: position = start;
+        Point: direction = Point.UP;
+        while (grid.contains(position)) {
+            if (!seen.add((position, direction))) return Option.empty();   // here before, facing the same way
+            val ahead = position + direction;
+            if (grid.at(ahead) == Option.of('#')) {
+                direction = direction.turnRight();
+            } else {
+                position = ahead;
+            }
+        }
+        return Option.of(seen.map(step -> step.0));
+    }
+
+    static function main() throws IOError {
+        val grid = Grid(try Input.lines());
+        val start = assert grid.find('^').first();
+        val path = assert walk(grid, start);
+
+        i32: loops = 0;
+        for (Point: p : path) {
+            if (p == start) continue;
+            grid[p] = '#';                              // try an obstacle here...
+            if (walk(grid, start).isEmpty()) loops++;
+            grid[p] = '.';                              // ...and take it away again
+        }
+        System.output("part 1: {path.size()}");
+        System.output("part 2: {loops}");
+    }
+}
+```
+- `walk` returns an `Option` for "no answer": the guard loops. `assert` unwraps one that must have a value,
+  and panics otherwise (see [errors.md](errors.md#assert)).
+- `seen.add` returns `false` for a value already in the set, which is how a loop is found.
+- `step.0` is the first element of a tuple. `Set.map` needs `Point` to be `Hashable`, which a data class is.
+- Only cells on the original path can change it, so part 2 tries just those.
+
+## Day 7: bridge repair
+Each line is a target and some numbers: `190: 10 19`. **Part 1:** add up the targets that can be made by putting
+`+` or `*` between the numbers, worked out left to right. **Part 2:** also allow `||`, which joins two numbers' digits (`12 || 345` is `12345`).
+```
+// day07.st7
+import Input from "aoc/input";
+
+data class Equation(i64: target, i64[]: numbers);
+
+class Day07 {
+    static pure function solvable(Equation: e, bool: concat = false): bool {
+        return reach(e, 1, e.numbers[0], concat);
+    }
+
+    static pure function reach(Equation: e, i32: next, i64: value, bool: concat): bool {
+        if (value > e.target) return false;             // values never shrink
+        if (next == e.numbers.size()) return value == e.target;
+        val n = e.numbers[next];
+        return reach(e, next + 1, value + n, concat)
+            || reach(e, next + 1, value * n, concat)
+            || concat && reach(e, next + 1, join(value, n), concat);
+    }
+
+    static pure function join(i64: a, i64: b): i64 {
+        i64: shift = 10;
+        while (shift <= b) shift *= 10;
+        return a * shift + b;
+    }
+
+    static async function main() throws IOError, ParseError {
+        val equations = List.empty<Equation>();
+        for (text: line : try Input.lines()) {
+            val parts = line.split(RegEx(": "));
+            equations.add(Equation(try parts[0].parseInt(), (try Input.numbers(parts[1])).asArray()));
+        }
+
+        val part1 = equations.filter(e -> solvable(e)).map(e -> e.target).reduce(0i64, (sum, t) -> sum + t);
+
+        // part 2 is slower: check every equation on the thread pool at once
+        val checks = equations.map(e -> Task.spawn(() -> solvable(e, concat: true) ? e.target : 0i64));
+        val part2 = (await Task.all(checks)).reduce(0i64, (sum, t) -> sum + t);
+
+        System.output("part 1: {part1}");
+        System.output("part 2: {part2}");
+    }
+}
+```
+- `main` is `async`, so it can `await` (see [concurrency.md](concurrency.md)).
+- `Task.spawn` runs each check on a thread pool. What its lambda captures must be `Sendable`: `Equation` is a data class of numbers
+  and an array that is never changed afterwards (see [concurrency.md](concurrency.md#sharing)).
+- `Task.all` waits for all the checks, and gives their results in order.
+- `solvable(e)` uses the default `concat = false`; `filter(e -> solvable(e))` needs a lambda, since a reference to `solvable`
+  would take both parameters (see [functions.md](functions.md#function-references)).
+- `0i64` is an `i64` literal, so `reduce` adds `i64`s.
+
+## Day 8: antennas
+The map has antennas, each marked with a letter or digit for its frequency. **Part 1:** for every pair of antennas with the same frequency,
+the points in line with both, twice as far from one as from the other, are antinodes; count the distinct antinodes on the map.
+**Part 2:** every point in line with a pair, at any whole multiple of their distance, is an antinode, including the antennas themselves.
+```
+// day08.st7
+import Grid, Point from "aoc/grid";
+import Input from "aoc/input";
+
+class Day08 {
+    static function antinodes(Grid: grid, Map<char, List<Point>>: antennas, bool: harmonics): i32 {
+        val found = Set.empty<Point>();
+        for ((_, List<Point>: group) : antennas) {
+            for (Point: a : group) {
+                for (Point: b : group) {
+                    if (a == b) continue;
+                    val step = a - b;
+                    if (harmonics) {
+                        Point: p = a;
+                        while (grid.contains(p)) {
+                            found.add(p);
+                            p += step;
+                        }
+                    } else if (grid.contains(a + step)) {
+                        found.add(a + step);
+                    }
+                }
+            }
+        }
+        return found.size();
+    }
+
+    static function main() throws IOError {
+        val grid = Grid(try Input.lines());
+        val antennas = Map.empty<char, List<Point>>();
+        for (Point: p : grid.points()) {
+            val frequency = grid[p];
+            if (frequency == '.') continue;
+            antennas.putIfAbsent(frequency, List.empty());
+            (assert antennas.get(frequency)).add(p);
+        }
+        System.output("part 1: {antinodes(grid, antennas, harmonics: false)}");
+        System.output("part 2: {antinodes(grid, antennas, harmonics: true)}");
+    }
+}
+```
+- A `Map` is `Iterable` as `(key, value)` tuples; `_` skips the key (see [type.md](type.md#destructuring)).
+- `p += step` uses `Point`'s `operator +` (see [operators.md](operators.md#operator-overloading)).
+- `char` is `Hashable`, so it can be a map key.
+
+## Day 9: disk fragmenter
+The input is one line of digits that alternate between a file's length and a gap's length; files are numbered from 0.
+**Part 1:** move single blocks from the end of the disk into the leftmost gaps until there are no gaps between files,
+then add up each block's position times its file number. **Part 2:** move whole files instead, highest number first,
+each into the leftmost gap before it that is big enough, and compute the same checksum.
+```
+// day09.st7
+import Input from "aoc/input";
+
+data class Span(i32: start, i32: length);
+
+class Day09 {
+    /// One entry per block: the file number, or empty for free space.
+    static function expand(text: map): List<Option<i32>> {
+        val blocks = List.empty<Option<i32>>();
+        for ((i32: i, char: c) : map.enumerate()) {
+            val content = i % 2 == 0 ? Option.of(i / 2) : Option.empty();
+            for (i32: n = 0; n < assert c.digitValue(); n++) {
+                blocks.add(content);
+            }
+        }
+        return blocks;
+    }
+
+    static function moveBlocks(List<Option<i32>>: disk): List<Option<i32>> {
+        val blocks = disk[0..];                         // a copy
+        i32: left = 0;
+        i32: right = blocks.size() - 1;
+        while (left < right) {
+            if (blocks[left].isPresent()) {
+                left++;
+            } else if (blocks[right].isEmpty()) {
+                right--;
+            } else {
+                blocks[left] = blocks[right];
+                blocks[right] = Option.empty();
+            }
+        }
+        return blocks;
+    }
+
+    static function moveFiles(text: map): List<Span> {
+        val files = List.empty<Span>();                 // index = file number
+        val gaps = List.empty<Span>();
+        i32: position = 0;
+        for ((i32: i, char: c) : map.enumerate()) {
+            val length = assert c.digitValue();
+            if (i % 2 == 0) files.add(Span(position, length)); else gaps.add(Span(position, length));
+            position += length;
+        }
+
+        for (i32: id = files.size() - 1; id >= 0; id--) {
+            val file = files[id];
+            for (i32: g = 0; g < gaps.size(); g++) {
+                val gap = gaps[g];
+                if (gap.start >= file.start) break;
+                if (gap.length >= file.length) {
+                    files[id] = file.with(start: gap.start);
+                    gaps[g] = Span(gap.start + file.length, gap.length - file.length);
+                    break;
+                }
+            }
+        }
+        return files;
+    }
+
+    static function main() throws IOError {
+        val map = try Input.content();
+
+        i64: part1 = 0;
+        for ((i32: position, Option<i32>: block) : moveBlocks(expand(map)).enumerate()) {
+            if (block as id) part1 += i64(position) * id;
+        }
+
+        i64: part2 = 0;
+        for ((i32: id, Span: file) : moveFiles(map).enumerate()) {
+            for (i32: k = 0; k < file.length; k++) {
+                part2 += i64(file.start + k) * id;
+            }
+        }
+        System.output("part 1: {part1}");
+        System.output("part 2: {part2}");
+    }
+}
+```
+- Free space is an empty `Option`, not a made-up number like -1 (see [errors.md](errors.md#option)).
+  `if (block as id)` runs only for a block that holds a file.
+- `disk[0..]` slices the whole list: a copy, so `moveBlocks` does not change its argument (see [type.md](type.md#slicing)).
+- `file.with(start: gap.start)` copies a data class with one field changed (see [classes.md](classes.md#data-classes)).
+- `i64(position)` widens before multiplying, so the product cannot overflow an `i32`; an overflow would panic (see [operators.md](operators.md#arithmetic)).
+
+## Day 10: hiking trails
+The map is a grid of heights from 0 to 9. A trail starts at a 0 and climbs by exactly 1 at each step up, down, left or right, ending at a 9.
+**Part 1:** for each 0, count the 9s it can reach, and add those up. **Part 2:** for each 0, count the distinct trails from it instead.
+```
+// day10.st7
+import Grid, Point from "aoc/grid";
+import Input from "aoc/input";
+
+class Day10 {
+    /// The 9s reachable from p: one entry per trail, so a 9 can appear more than once.
+    static function trailEnds(Grid: grid, Point: p): List<Point> {
+        val height = assert grid[p].digitValue();
+        if (height == 9) return List.of(p);
+
+        val ends = List.empty<Point>();
+        for (Point: step : Point.NEIGHBOURS) {
+            val next = p + step;
+            if (grid.contains(next) && grid[next].digitValue() == Option.of(height + 1)) {
+                ends.addAll(trailEnds(grid, next));
+            }
+        }
+        return ends;
+    }
+
+    static function main() throws IOError {
+        val grid = Grid(try Input.lines());
+        i32: score = 0;
+        i32: rating = 0;
+        for (Point: start : grid.find('0')) {
+            val ends = trailEnds(grid, start);
+            score += ends.distinct().size();
+            rating += ends.size();
+        }
+        System.output("part 1: {score}");
+        System.output("part 2: {rating}");
+    }
+}
+```
+- One recursive function answers both parts: the distinct ends give the score, and all of them the rating.
+- `c.digitValue()` gives an `Option<i32>`, and `==` compares two `Option`s (see [builtin.md](builtin.md#char)).
+- `&&` stops early, so `grid[next]` is only read inside the grid.
 
 ## Where next
 - [README.md](README.md) lists every reference file.

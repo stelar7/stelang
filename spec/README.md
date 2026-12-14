@@ -2,7 +2,7 @@
 
 | File | Contents |
 |------|----------|
-| [tour.md](tour.md) | a tour of the language: Advent of Code 2024, days 1 to 5 |
+| [tour.md](tour.md) | a tour of the language: Advent of Code 2024, days 1 to 10 |
 | [type.md](type.md) | primitive types, text, `char`, numbers and conversions, truthiness, equality, tuples, arrays, slicing, unions, type aliases |
 | [variables.md](variables.md) | typed, `val` and `const` declarations, compile-time values, `static assert` |
 | [operators.md](operators.md) | operators, precedence, compound assignment, ternary, operator overloading |
