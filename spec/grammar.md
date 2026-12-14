@@ -26,12 +26,15 @@ blockComment = "/*" , { anyChar } , "*/" ;
 
 Keywords:
 ```
-as assert break case catch class const continue default defer do else enum extends
-false for from function global if impl import operator panic private pure return
-static switch then throw throws trait true try val while yield
+abstract as assert async await break case catch class const continue default defer do else
+enum extends false final for from function global if impl import open operator override panic
+private protected pure return static switch then throw throws trait true try val while yield
 ```
-`get` and `set` are keywords only inside a property's braces, and `field` and `value` only inside an accessor;
-elsewhere they are ordinary identifiers (so `map.get(key)` works).
+Some words are keywords only in one place, and ordinary identifiers elsewhere (so `map.get(key)` works):
+- `get` and `set` inside a property's braces
+- `field` and `value` inside an accessor
+- `in` and `out` before a type parameter's name
+- `_` in a destructuring pattern
 
 ## Modules
 ```ebnf
@@ -45,7 +48,7 @@ declaration  = classDecl | enumDecl | traitDecl | implDecl ;
 
 ## Declarations
 ```ebnf
-classDecl    = [ "global" ] , "class" , [ typeParams ] , identifier ,
+classDecl    = [ "global" ] , [ "open" | "abstract" ] , "class" , [ typeParams ] , identifier ,
                [ "extends" , type ] , classBody ;
 classBody    = "{" , { member } , "}" ;
 
@@ -59,18 +62,21 @@ traitFunction = "function" , [ typeParams ] , identifier , parameters , returnTy
                ( ";" | block )
              | property ;
 
-implDecl     = "impl" , type , "for" , type , "{" , { function } , "}" ;
+implDecl     = "impl" , type , "for" , type , "{" , { function | property } , "}" ;
 
 member       = field | property | constDecl | constructor | function | operatorDecl ;
-field        = type , ":" , identifier , [ "=" , expression ] , ";" ;
+field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
-constructor  = identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
+constructor  = [ "global" | "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
-function     = [ "global" ] , [ "static" ] , [ "pure" ] , "function" , [ typeParams ] , identifier ,
-               parameters , returnType , block ;
-property     = [ "global" ] , [ "static" ] , type , ":" , identifier ,
+function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" ] ,
+               "function" , [ typeParams ] , identifier , parameters , returnType , ( block | ";" ) ;
+                                                            (* ";" only for abstract functions *)
+property     = [ visibility ] , [ "static" ] , [ inheritance ] , type , ":" , identifier ,
                "{" , accessor , [ accessor ] , "}" , [ "=" , expression , ";" ] ;
-accessor     = [ "global" | "private" ] , ( "get" | "set" ) , ( ";" | block ) ;
+accessor     = [ "global" | "protected" | "private" ] , ( "get" | "set" ) , ( ";" | block ) ;
+visibility   = "global" | "protected" ;                     (* private when omitted *)
+inheritance  = "open" | "abstract" | "override" | "final" , "override" ;
 operatorDecl = "operator" , operatorSymbol , parameters , returnType , block ;
 operatorSymbol = "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "<<" | ">>" | "!" ;
 
@@ -80,13 +86,14 @@ returnType   = [ ":" , type ] , [ throwsClause ] ;
 throwsClause = "throws" , type , { "," , type } ;
 
 typeParams   = "<" , typeParam , { "," , typeParam } , ">" ;
-typeParam    = identifier , [ "extends" , type , { "&" , type } ] ;
+typeParam    = [ "in" | "out" ] , identifier , [ "extends" , type , { "&" , type } ] ;
 ```
 
 ## Types
 ```ebnf
 type         = baseType , { "[" , "]" } ;
 baseType     = identifier , [ typeArgs ]                    (* i32, text, List<i32>, MyClass *)
+             | "(" , type , "," , type , { "," , type } , ")"   (* a tuple *)
              | qualified ;                                  (* DbError.TIMEOUT, only in handlers *)
 typeArgs     = "<" , typeArg , { "," , typeArg } , ">" ;
 typeArg      = type , [ "..." ]                             (* "..." only in Function<...> *)
@@ -112,9 +119,15 @@ statement    = block
              | expression , ";" ;
 
 declaration-statement
-             = type , ":" , identifier , [ "=" , expression ] , ";"
-             | "val" , identifier , "=" , expression , ";"
-             | constDecl ;
+             = declaration , ";" | constDecl ;
+declaration  = type , ":" , identifier , [ "=" , expression ]
+             | "val" , identifier , "=" , expression
+             | destructure , "=" , expression ;
+
+destructure  = "val" , "(" , namePart , { "," , namePart } , ")"
+             | "(" , typedPart , { "," , typedPart } , ")" ;
+namePart     = identifier | "_" | "(" , namePart , { "," , namePart } , ")" ;
+typedPart    = type , ":" , identifier | "_" | "(" , typedPart , { "," , typedPart } , ")" ;
 
 assignment   = target , assignOp , expression ;
 target       = postfix ;                                    (* a variable, field or index *)
@@ -131,10 +144,10 @@ whileStatement = "while" , "(" , condition , ")" , statement , [ elseHandlers ] 
 doWhileStatement = "do" , block , "while" , "(" , expression , ")" , [ "then" , block ] , [ ";" ] ;
 
 forStatement = "for" , "(" , forHeader , ")" , statement , [ elseHandlers ] , [ "then" , block ] ;
-forHeader    = [ declaration-or-assignment ] , ";" , [ condition ] , ";" , [ assignment | expression ]
+forHeader    = [ declaration | assignment ] , ";" , [ condition ] , ";" , [ assignment | expression ]
              | forVariable , ":" , expression ;
 forVariable  = type , ":" , identifier
-             | "{" , type , ":" , identifier , { "," , type , ":" , identifier } , "}" ;   (* destructuring *)
+             | destructure ;
 
 switchStatement = switch , [ elseHandlers ] ;
 switch       = "switch" , "(" , condition , ")" , "{" , { case } , [ default ] , "}" , { catchHandler } ;
@@ -176,9 +189,10 @@ bitAnd       = shift , { "&" , shift } ;
 shift        = additive , { ( "<<" | ">>" ) , additive } ;
 additive     = multiplicative , { ( "+" | "-" ) , multiplicative } ;
 multiplicative = unary , { ( "*" | "/" | "%" ) , unary } ;
-unary        = ( "+" | "-" | "!" | "++" | "--" | "try" | "assert" ) , unary
+unary        = ( "+" | "-" | "!" | "++" | "--" | "try" | "assert" | "await" ) , unary
              | postfix ;
 postfix      = primary , { "." , identifier , [ typeArgs ]
+                         | "." , decimal                    (* a tuple element: t.0 *)
                          | "(" , [ arguments ] , ")"
                          | "[" , expression , "]"
                          | "++" | "--" } ;
@@ -188,6 +202,7 @@ argument     = expression , [ "..." ] ;
 primary      = literal
              | identifier , [ typeArgs ]
              | "(" , expression , ")"
+             | "(" , expression , "," , expression , { "," , expression } , ")"    (* a tuple *)
              | "[" , [ expression , { "," , expression } ] , "]"
              | switch , [ elseHandlers ]
              | "assert" , "(" , expression , "," , expression , ")" ;
@@ -207,6 +222,7 @@ These are resolved by the rules below, not by the grammar alone.
    (see errors.md). To catch a `Result` a `switch` expression yields, wrap the switch in parentheses.
 5. **`try` and `assert`.** Their operand is the whole `postfix` chain after them; they unwrap the first `Result` or `Option` in it.
    `catch` handlers directly after a `try` expression belong to the `try`.
+   `await` takes the same operand: `try await f()` awaits `f()`, then unwraps the `Result` the task gives.
 6. **`as`.** `as` is only allowed at the top level of a `condition`: around the whole condition expression.
    In a `catchHandler` or `import` it is part of those rules instead.
 7. **Case labels.** In a `case`, a top-level `|` separates alternatives. Write `(a | b)` for a bitwise or.
@@ -215,6 +231,9 @@ These are resolved by the rules below, not by the grammar alone.
    at the start of a statement, this needs no lookahead beyond the type.
 9. **Text interpolation.** Inside a text literal, `{` starts an expression that ends at the matching `}`.
    The lexer tracks nesting, so `"{map.get("a") catch 0}"` is one literal.
-10. **Statement-only assignment.** Assignment is not an expression, so `=` never appears inside an expression.
-11. **`assert`.** `assert x` checks a `bool` condition, or unwraps a `Result` or `Option` (see errors.md).
+10. **Tuples and destructuring.** `(a, b)` with a comma is a tuple; `(a)` is a parenthesized expression.
+    A statement that starts with `(` and whose matching `)` is followed by `=` is a destructuring declaration.
+    In a `for` header, `(` followed by `type :` or `_` starts destructuring.
+11. **Statement-only assignment.** Assignment is not an expression, so `=` never appears inside an expression.
+12. **`assert`.** `assert x` checks a `bool` condition, or unwraps a `Result` or `Option` (see errors.md).
     `assert(a, b)` with two arguments adds a message or an error to throw; `assert(a)` is the one-argument form in parentheses.
