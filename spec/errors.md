@@ -119,12 +119,31 @@ if (load(path) as config) {
 - A typed `else` that cannot match (its type is not in `E`) is a compile error.
 - `else if` cannot follow an error handler.
 
-`while` can unwrap the same way; the loop ends at the first error:
+### Unwrapping in while
+`while` can unwrap the same way; the loop ends at the first error.
+The error handlers follow the loop body, with the same rules as in `if`:
+untyped `else (e)`, typed `else (Type: e)`, a final plain `else`, and coverage of `E` when any are given.
+A handler runs once, when the loop ends because of an error. It does not run when the loop ends by `break`.
 ```
 while (reader.readLine() as line) {
     System.output(line);
+} else (EndOfFileError: e) {
+    System.output("done");
+} else (IOError: e) {
+    System.output("read failed: " + e.message());
 }
 ```
+If the loop also has a `then` block, it comes last and runs after the handler:
+```
+while (reader.readLine() as line) {
+    count++;
+} else (IOError: e) {
+    System.output("read failed: " + e.message());
+} then {
+    System.output("read " + count + " lines");
+}
+```
+`do ... while` cannot use `as` or error handlers, since its body runs before the condition.
 
 ## throws
 `throws` is shorthand for a `Result` return type:
