@@ -86,7 +86,7 @@ Stops the current iteration, and goes on to the next one
 Exits the loop
 ```
 
-A `while` condition can unwrap a `Result` with `as` and handle its error with `else (Type: e)` (see errors.md).
+`for` and `while` loops can unwrap `Result`s and handle their errors with `else (Type: e)` after the body (see errors.md).
 
 ### Special keywords after FOR and WHILE
 ```

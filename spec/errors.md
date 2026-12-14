@@ -145,6 +145,37 @@ while (reader.readLine() as line) {
 ```
 `do ... while` cannot use `as` or error handlers, since its body runs before the condition.
 
+### Unwrapping in for
+`for` loops take the same error handlers after the body, with the same rules as `while`.
+
+In a `for (init; condition; increment)` loop, the condition can unwrap a `Result` with `as`:
+```
+for (val i = 0; reader.readLine() as line; i++) {
+    System.output(i + ": " + line);
+} else (EndOfFileError: e) {
+    System.output("done");
+} else (IOError: e) {
+    System.output("read failed: " + e.message());
+}
+```
+
+In a `for (Type: x : container)` loop, both the container and its elements can be `Result`s:
+- If the container is a `Result`, it is unwrapped first. On an error the body never runs and the handlers do.
+- If the elements are `Result`s, the loop variable is the value. The first error element ends the loop and the handlers run.
+- `E` for the handlers is the union of both error types.
+```
+// IO.parse(path).lines() is a Result<Stream<Result<text, IOError>>, IOError>
+for (text: line : IO.parse(path).lines()) {
+    System.output(line);
+} else (NotFoundError: e) {
+    System.output("no such file");
+} else (IOError: e) {
+    System.output("read failed: " + e.message());
+} then {
+    System.output("finished");
+}
+```
+
 ## throws
 `throws` is shorthand for a `Result` return type:
 ```

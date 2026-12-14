@@ -301,6 +301,7 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFile
 .write(i8[])  throws IOError   // writes the numbers as binary, so 255 is written as the raw byte 11111111
 .read()       throws IOError   // the whole file as text
 .open()       throws IOError   // a RandomAccessReader
+.lines()      throws IOError   // a Stream of the file's lines; each line is a Result<text, IOError>
 
 .parent()
 .resolve(text)
