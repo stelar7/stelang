@@ -253,6 +253,32 @@ Stream.generate(supplier): Stream<T>      // endless
 .toList(): List<T>
 ```
 
+## Set<T>
+`T` must be `Hashable` and `Equatable` (see traits.md). A set holds each value at most once, in no particular order.
+```
+Set.of(T...: values): Set<T>
+Set.empty(): Set<T>
+
+.add(T: value): bool                      // true if it was not there yet
+.addAll(Iterable<T>: values)
+.remove(T: value): bool                   // true if it was there
+.contains(T: value): bool
+.size(): i32
+.isEmpty(): bool
+
+.union(Set<T>: other): Set<T>
+.intersection(Set<T>: other): Set<T>
+.difference(Set<T>: other): Set<T>        // the values not in other
+.isSubsetOf(Set<T>: other): bool
+
+.filter(predicate): Set<T>
+.map(Function<T, U>: mapper): Set<U>      // U must be Hashable and Equatable
+.forEach(action)
+.asList(): List<T>
+.asStream(): Stream<T>
+```
+`Set` is `Iterable`, `Equatable` (same values) and `ToText` (`{1, 2, 3}`). It is invariant, like `List`.
+
 ## Map<K, V>
 `K` must be `Hashable` and `Equatable` (see traits.md).
 ```
@@ -271,7 +297,7 @@ Map.empty(): Map<K, V>
 .hasValue(V: value): bool
 .isEmpty(): bool
 .size(): i32
-.keys(): List<K>
+.keys(): Set<K>
 .values(): List<V>
 .entries(): List<(K, V)>
 ```

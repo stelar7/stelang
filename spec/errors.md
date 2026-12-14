@@ -106,6 +106,8 @@ val v = assert map.get(key);      // panics if empty
 ```
 An `Option` is true when it holds a value. Discarding an `Option` is allowed: unlike a `Result`, it is not an error.
 
+`?.` reads through an `Option`, and `?:` gives a fallback: `user?.address?.city ?: "unknown"` (see operators.md).
+
 ## throws, throw and return
 `throws` is shorthand for a `Result` return type:
 ```
@@ -679,6 +681,7 @@ panic("unreachable");
 Built-in operations panic on:
 - array index out of range
 - integer division or remainder by 0
+- integer overflow, except with the wrapping operators (see operators.md)
 - `.value()` on a `Result` holding an error, or on an empty `Option`
 - a failed `assert`, unless it was given an `Error` to throw
 - `assert` on a `Result` holding an error, or an empty `Option`

@@ -49,6 +49,25 @@ impl Shape for f64 {
 }
 ```
 
+## Self
+Inside a trait, `Self` is the type the trait is implemented for.
+It lets a trait talk about "the same type as this one":
+```
+global trait Copyable {
+    function copy(): Self;
+}
+
+impl Copyable for Point {
+    function copy(): Point {          // Self is Point here
+        return Point(x, y);
+    }
+}
+```
+Inside a class, `Self` is that class. In an `open` class, a function returning `Self` must be overridden
+by every subclass, so that it always returns the subclass's own type.
+A trait that uses `Self` in a parameter (such as `function equals(Self: other): bool`) can only be used as a bound,
+not as a type on its own, since two values of the trait could be of different types.
+
 ## Traits as types
 A trait can be used as a type. A value of that type can be any type that implements the trait.
 ```
@@ -79,7 +98,7 @@ trait <in T> Equatable {
     function equals(T: other): bool;
 }
 ```
-Gives `==` and `!=` (see type.md). Numbers, `bool`, `text`, arrays, tuples, `List`, `Map`, `Option`, `Result`
+Gives `==` and `!=` (see type.md). Numbers, `bool`, `text`, arrays, tuples, `List`, `Set`, `Map`, `Option`, `Result`
 and enums implement it already.
 
 ### Comparable
@@ -121,7 +140,7 @@ trait <T> Iterator {
 }
 ```
 Anything `Iterable` can be used in a `for (T: x : container)` loop.
-Arrays, `text` (by character), `List`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
+Arrays, `text` (by character), `List`, `Set`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
 
 ## Operators
 The arithmetic and bitwise operators, and unary `-` and `!`, are defined with `operator` (see operators.md).

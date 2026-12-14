@@ -30,7 +30,17 @@ a <= b <= c
 
 ## Arithmetic
 
-Arithmetic operators wrap on overflow (two's complement).
+Integer arithmetic **panics on overflow**: when the result does not fit in the type (see errors.md).
+This includes `++`, `--`, unary `-` (on the most negative value), and converting a negative value with unary `-` to an unsigned type.
+For arithmetic that should wrap around (two's complement), use the wrapping operators:
+```
++%  -%  *%       wrapping add, subtract, multiply
++%= -%= *%=      their compound forms
+
+255u8 + 1u8      // panics
+255u8 +% 1u8     // 0
+```
+Float arithmetic never panics: it follows IEEE 754 (overflow gives infinity).
 
 ```
 + Addition; with a text on either side, joins the two as text (see type.md)
@@ -113,6 +123,22 @@ Comparison operators have no compound form.
 
 Assignment is a statement, not an expression: `if (a = b)` is a compile error.
 
+## Option operators
+`?.` and `?:` work on `Option` values (see errors.md):
+```
+a?.b        // if a holds a value, a.value().b, as an Option; otherwise an empty Option
+a ?: b      // a's value if it holds one, otherwise b
+```
+```
+Option<User>: user = users.first();
+val city = user?.address?.city ?: "unknown";
+// user?.address is an Option<Address>; ?.city gives an Option<text>; ?: gives a text
+```
+- If the member after `?.` is itself an `Option`, the result is not nested: `a?.b` gives an `Option<U>`, never an `Option<Option<U>>`.
+- `a?.f(x)` calls `f` only if `a` holds a value; the arguments are only evaluated then.
+- `a ?: b` is the same as `a catch b`; `b` is only evaluated if `a` is empty.
+- `?.` and `?:` only work on `Option`. For a `Result`, use `catch`.
+
 ## Ternary
 ```
 condition ? a : b    // a if condition is true, otherwise b
@@ -124,10 +150,10 @@ Ternaries nest to the right: `a ? b : c ? d : e` is `a ? b : (c ? d : e)`.
 From highest to lowest. Binary operators of equal precedence are left-associative,
 except assignment, which is right-associative.
 ```
-1.  ()  []  .  x++  x--                 call, index, member, postfix
-2.  ++x  --x  +x  -x  !  try  assert    prefix / unary (`try` and `assert` unwrap the first Result in the chain after them, see errors.md)
-3.  *  /  %
-4.  +  -
+1.  ()  []  .  ?.  x++  x--             call, index, member, optional member, postfix
+2.  ++x  --x  +x  -x  !  try  assert  await   prefix / unary (`try`, `assert` and `await` apply to the chain after them, see errors.md)
+3.  *  /  %  *%
+4.  +  -  +%  -%
 5.  <<  >>
 6.  &
 7.  ^
@@ -136,9 +162,10 @@ except assignment, which is right-associative.
 10. <  <=  >  >=  ==  !=  <=>  ===  !== comparison (chainable, see above; `<=>`, `===` and `!==` are not)
 11. &&
 12. ||
+12a. ?:                                 Option fallback (right-associative)
 13. ? :                                  ternary
 14. catch                                (see errors.md; handlers right after `try`/`return` belong to them)
-15. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
+15. =  +=  -=  *=  /=  %=  +%=  -%=  *%=  &&=  ||=  &=  |=  ^=  <<=  >>=
 ```
 
 ## Operator overloading
@@ -154,6 +181,6 @@ global class Money {
     }
 }
 ```
-Overloadable: `+ - * / % & | ^ << >>` and unary `- !`.
+Overloadable: `+ - * / % & | ^ << >>` and unary `- !`. The wrapping operators cannot be overloaded.
 Compound assignments use the matching binary operator; they cannot be overloaded separately.
 Comparison and equality operators come from the `Comparable` and `Equatable` traits instead (see traits.md).

@@ -79,7 +79,7 @@ global class WordCounter {
     }
 
     global function top(i32: n): List<WordTally> {
-        return counts.keys()
+        return counts.keys().asList()
             .map(word -> WordTally(word, counts.getOr(word, 0)))
             .sort((a, b) -> b.count <=> a.count)
             .sublist(0, Math.min(n, counts.size()));

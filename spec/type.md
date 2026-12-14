@@ -65,6 +65,7 @@ Using a value whose type does not implement `ToText` in either form is a compile
 ## Integers
 ```
 Signed integers are two's complement numbers: i8 (8 bits), i16, i32, i64.
+Arithmetic that overflows panics; use the wrapping operators `+%`, `-%` and `*%` to wrap instead (see operators.md).
 Unsigned integers have no sign: u8 (0 to 255), u16, u32, u64.
 An integer literal without other type information is an i32;
 if it does not fit in an i32 it is an i64.
