@@ -176,6 +176,35 @@ for (text: line : IO.parse(path).lines()) {
 }
 ```
 
+### Unwrapping in switch
+When the subject of a `switch` is a `Result`, the cases match its value,
+and error handlers after the cases handle its error, with the same rules as in `if`.
+`as` names the value; it is optional, since the cases can already match it.
+```
+switch (parseDigit(c) as d) {
+    case 0: {
+        System.output("zero");
+    }
+    default: {
+        System.output("digit " + d);
+    }
+} else (ParseError: e) {
+    System.output("not a digit: " + e.message());
+}
+```
+- On an error no case runs, not even `default`; only a handler does.
+- In a switch used as an expression, the handlers must cover every type in `E`
+  (or end with a plain `else` or `else (e)`), and each must `yield` a value or leave the function:
+```
+val name = switch (parseDigit(c)) {
+    case 0: { yield "zero"; }
+    case 1: { yield "one"; }
+    default: { yield "many"; }
+} else (ParseError: e) {
+    yield "invalid";
+};
+```
+
 ## throws
 `throws` is shorthand for a `Result` return type:
 ```

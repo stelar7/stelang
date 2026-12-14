@@ -166,6 +166,9 @@ switch (c) {
 }
 ```
 
+When the subject is a `Result`, the cases match its value and `else (Type: e)` handlers
+after the cases handle its error (see errors.md).
+
 ### switch as an expression
 A switch can be used as a value. A case gives its value with `yield`.
 `return` inside a case always returns from the enclosing function.
