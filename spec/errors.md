@@ -654,20 +654,21 @@ val config = Config(path) catch (NotFoundError: e) {
 A constructor that calls a fallible `super(...)` must handle it like any other call: `try super(...)`.
 
 ### Fallible initializers
-Field and `const` initializers handle their own errors, with `catch` or `assert` on the expression:
+Field and `static` property initializers handle their own errors, with `catch` or `assert` on the expression:
 `Image` here is a user class:
 ```
 global class Theme {
-    const ICON = Image.load("icons/app.png") catch Image.blank();
-    const LOGO = assert Image.load("icons/logo.png");        // panics if missing
+    static Image: icon { get; } = Image.load("icons/app.png") catch Image.blank();
+    static Image: logo { get; } = assert Image.load("icons/logo.png");   // panics if missing
     Image: background = Image.load("images/bg.png") catch (NotFoundError: e) {
         yield Image.blank();
     };
 }
 ```
-- A `const` is initialized when the class is first used. A field is initialized when an instance is created, before the constructor body runs.
+- A static property is initialized when the class is first used. A field is initialized when an instance is created, before the constructor body runs.
+  (A `const` is computed by the compiler, so it cannot read files; see variables.md.)
 - A field initializer can also use `try` if every constructor of the class can fail with that error:
-  the error is then thrown from the constructor. `try` in a `const` initializer is a compile error.
+  the error is then thrown from the constructor. `try` in a static property or `const` initializer is a compile error.
 
 ## Lambdas
 A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,
@@ -711,7 +712,7 @@ Built-in operations panic on:
 - `assert` on a `Result` holding an error, or an empty `Option`
 - a slice whose range ends outside the array, text or list
 - `send` on a closed `Channel`
-- a cycle between `const` or static property initializers that the compiler cannot detect (see variables.md)
+- a cycle between static property initializers that the compiler cannot detect (see variables.md)
 
 If the program's entry function throws an error, the error's message is printed
 and the program ends with exit code 1.

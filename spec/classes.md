@@ -430,4 +430,4 @@ An enum can extend `Error` (or a class extending it); its values are then errors
 See errors.md.
 
 ### Handlers in classes
-Field and `const` initializers handle their own errors with `catch` or `assert`. See errors.md.
+Field and `static` property initializers handle their own errors with `catch` or `assert`. See errors.md.

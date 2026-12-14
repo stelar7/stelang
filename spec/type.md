@@ -263,6 +263,35 @@ Arrays have:
 .asList(): List<T>
 ```
 
+## Union types
+`A | B` is a value that is either an `A` or a `B`. Unions can be written anywhere a type can, or named with an alias:
+```
+i32 | text: id = 42;
+id = "abc-42";                          // either member can be assigned
+
+type Cell = i64 | f64 | text;           // a named union
+Cell[]: row = [1, 2.5, "x"];
+(i32 | text)[]: ids = [1, "two"];       // parentheses group a union
+```
+- A value of any member type can be used where the union is expected. A union of errors (`ParseError | IOError`, see errors.md) is the same feature.
+- Only what every member has can be used directly: a function of a trait that every member implements, such as `toText()`,
+  or `==` if every member is `Equatable`. Anything else needs narrowing first.
+- Narrow with `is` (see control.md), or with a `switch` whose cases are types; the switch must cover every member, or have a `default`:
+```
+function describe(Cell: c): text {
+    if (c is text: t) return "text {t}";
+    return switch (c) {
+        case i64: n: { yield "integer {n}"; }
+        case f64: x: { yield "float {x}"; }
+        case text: t: { yield "text {t}"; }
+    };
+}
+```
+- Unions are flattened and unordered: `(A | B) | C` is `A | B | C`, and `A | B` is `B | A`. A repeated member counts once.
+  A member that is a subclass of another member is absorbed: `IOError | NotFoundError` is `IOError`.
+- `void` and `Never` cannot be members. `Option<A | B>` is fine; for "a value or nothing", use `Option`, not a union.
+- A union is not a class: it cannot be extended, implemented or constructed.
+
 ## Type aliases
 `type` gives another name to a type. The alias and the type are the same, and can be mixed freely:
 ```

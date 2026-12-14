@@ -97,6 +97,7 @@ text.of(char...: chars): text                 // text.of('a', 'b') is "ab"
 .size(): i32                                  // in characters (Unicode code points)
 .stretch(i32: length): text                   // repeats or cuts the text to exactly length characters
 .split(RegEx: separator): text[]
+.lines(): text[]                              // split at line breaks ("\n" or "\r\n")
 .join(text[]: parts): text                    // ", ".join(["a", "b"]) is "a, b"
 .trim(): text
 .toUpperCase(): text
@@ -544,11 +545,12 @@ RegEx(text: pattern): RegEx        // the pattern must be a constant: checked at
 
 .matches(text: input): bool        // the whole input matches
 .find(text: input): Option<Match>  // the first match anywhere in the input
+.findAll(text: input): List<Match> // every match, in order, without overlaps
 .pattern(): text
 
 // Match
 .text(): text
-.groups(): text[]
+.groups(): text[]                  // the capture groups, from group 1; "" for a group that did not match
 ```
 
 ## Crypto

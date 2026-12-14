@@ -15,8 +15,8 @@ if (B)
 const X = 1, Y = 2, Z = 3;
 if (X < Y < Z)
 
-const ITEMS = List.of(1, 2);
-if (ITEMS.first() as first)     // an Option, see errors.md
+val items = List.of(1, 2);
+if (items.first() as first)     // an Option, see errors.md
 
 // unwrap a Result (see errors.md)
 if (parse(s) as num) {}

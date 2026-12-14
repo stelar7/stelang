@@ -89,9 +89,10 @@ implDecl     = "impl" , type , "for" , type ,
                ( "{" , { { annotation } , ( function | property ) } , "}" | ";" ) ;   (* ";" derives it *)
 
 member       = { annotation } , memberDecl ;
-memberDecl   = field | property | constDecl | constructor | function | operatorDecl | externDecl
+memberDecl   = field | property | constDecl | constructor | function | operatorDecl | externDecl | staticAssert
              | [ "protected" ] , ( classDecl | enumDecl | traitDecl | aliasDecl ) ;   (* nested; private unless global or protected *)
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
+staticAssert = "static" , "assert" , "(" , expression , "," , expression , ")" , ";" ;
 constDecl    = [ "global" ] , "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
 constructor  = [ "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
@@ -118,13 +119,14 @@ typeParam    = [ "in" | "out" ] , identifier , [ "extends" , type , { "&" , type
 
 ## Types
 ```ebnf
-type         = [ "pure" ] , baseType , { "[" , "]" } ;      (* "pure" only before Function<...> *)
+type         = unionMember , { "|" , unionMember } ;          (* a union: see type.md *)
+unionMember  = [ "pure" ] , baseType , { "[" , "]" } ;     (* "pure" only before Function<...> *)
 baseType     = identifier , [ typeArgs ]                    (* i32, text, List<i32>, MyClass *)
              | "(" , type , "," , type , { "," , type } , ")"   (* a tuple *)
+             | "(" , type , ")"                             (* grouping: (i32 | text)[] *)
              | qualified ;                                  (* a nested type: Crypto.Base64 *)
 typeArgs     = "<" , typeArg , { "," , typeArg } , ">" ;
-typeArg      = type , [ "..." ]                             (* "..." only in Function<...> *)
-             | type , { "|" , type } ;                      (* unions, only as an error type *)
+typeArg      = type , [ "..." ] ;                           (* "..." only in Function<...> *)
 qualified    = identifier , "." , identifier , { "." , identifier } , [ typeArgs ] ;
 ```
 
@@ -136,6 +138,7 @@ statement    = block
              | varDecl , ";" | constDecl
              | "use" , varDecl , ";"                       (* closed when the block ends *)
              | "unsafe" , block
+             | staticAssert
              | ifStatement | whileStatement | doWhileStatement | forStatement | switchStatement
              | "return" , [ expression ] , ";"
              | "throw" , expression , ";"
@@ -269,6 +272,7 @@ These are resolved by the rules below, not by the grammar alone.
    A bare name is read as a type if it names a type, and as a value to compare with otherwise; it never binds a variable.
    `Name(...)` is a pattern that takes the value apart if `Name` is an enum value with data or a data class,
    and a value (a call) otherwise. After `is`, the same rules apply.
+   A union type in a pattern needs parentheses: `case (i32 | text): v:`, since a top-level `|` separates alternatives.
    In the middle of a ternary, `x is T : name` would be ambiguous with the `:` of the ternary:
    the `:` always ends the middle operand, so write `c ? (x is T: v) : y`.
    In `case p if cond:`, the `if` starts a guard.

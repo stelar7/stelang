@@ -2,8 +2,9 @@
 
 | File | Contents |
 |------|----------|
-| [type.md](type.md) | primitive types, text, `char`, numbers and conversions, truthiness, equality, tuples, arrays, slicing, type aliases |
-| [variables.md](variables.md) | typed, `val` and `const` declarations |
+| [tour.md](tour.md) | a tour of the language: Advent of Code 2024, days 1 to 5 |
+| [type.md](type.md) | primitive types, text, `char`, numbers and conversions, truthiness, equality, tuples, arrays, slicing, unions, type aliases |
+| [variables.md](variables.md) | typed, `val` and `const` declarations, compile-time values, `static assert` |
 | [operators.md](operators.md) | operators, precedence, compound assignment, ternary, operator overloading |
 | [control.md](control.md) | `if`, `is`, loops, labels, `then`, `switch`, patterns |
 | [functions.md](functions.md) | functions, default and named arguments, variable arguments, `global` / `static` / `pure`, generators, lambdas, `Function` types and references |
