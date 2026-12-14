@@ -2,15 +2,23 @@
 
 ## Primitives
 ```
-Text
-Int
-Float
-Bool
+i8  i16  i32  i64     signed integers
+f32  f64              floating point
+bool
+text
 null
-[] // array 
+T[]                   array of T
 ```
 
-### Text
+## Comments
+```
+// line comment
+
+/* block
+   comment */
+```
+
+### text
 ```
 "this is some text"
 
@@ -18,13 +26,19 @@ null
 this is some
 multiline
 text
-that only end after the quotes
+that only ends after the quotes
 """
 ```
 
-### Int  
+Escapes in single-line text: `\n \t \r \\ \" \0 \u{1F600}`.
+Multiline text is raw: no escapes are processed.
+
+### Integers
 ```
-Ints are signed two's compliment numbers based on their prefix
+Integers are signed two's complement numbers of the width in their name:
+i8 (8 bits), i16, i32, i64.
+An integer literal without other type information is an i32;
+if it does not fit in an i32 it is an i64.
 ```
 
 ```
@@ -32,7 +46,7 @@ Ints are signed two's compliment numbers based on their prefix
 32
 86546
 
-// numbers can be separated with _
+// digits can be separated with _
 100_000_000
 
 // 0x prefixes hex digits
@@ -47,13 +61,16 @@ Ints are signed two's compliment numbers based on their prefix
 0b0000100 // 4
 
 0b1000000 // 64
-0b00000001000000 // 64 
-
+0b00000001000000 // 64
 ```
 
-### Float  
+Integers are never converted implicitly between widths if the value could be lost:
+`i32` to `i64` is implicit, `i64` to `i32` requires a cast.
+
+### Floats
 ```
-Floats are ints with decimals
+Floats are IEEE 754 numbers: f32 (single precision) and f64 (double precision).
+A float literal is an f64 unless the context requires an f32.
 ```
 
 ```
@@ -62,24 +79,25 @@ Floats are ints with decimals
 86546412.6549684316574
 ```
 
-### Bool
+### bool
 ```
-A truthy or falsy value, as set by its constants;
+A truthy or falsy value. Any value can be used where a bool is expected:
+
 TRUE;
 - true
-- Any number over 0
-- Any object that is not null
-- !null 
+- Any number greater than 0
+- Any object that is not null (including empty text and empty arrays)
 
 FALSE;
 - false
-- Any number 0 or below
-- null 
+- Any number 0 or below (including -0.0)
+- NaN
+- null
 ```
 
-### Null
+### null
 ```
-Special value denoting emptyness;
+Special value denoting emptiness;
 null
 ```
 
@@ -87,11 +105,11 @@ null
 ```
 //  [1, 2, 3]
 val     arr = [1, 2, 3];
-Int[]:  arr = [1, 2, 3];
-val     arr = 1..3;
+i32[]:  arr = [1, 2, 3];
+val     arr = 1..3;     // ranges are inclusive on both ends
 
 // [0, 1, 2, 3]
-val     arr = ..3;
+val     arr = ..3;      // a range without a start begins at 0
 
 // first element
 arr[0]
@@ -99,7 +117,8 @@ arr[0]
 arr[1]
 
 // last element
-arr[-0]
-// second last element
 arr[-1]
+// second last element
+arr[-2]
 ```
+Indexing outside `-size .. size - 1` is a runtime error.

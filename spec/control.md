@@ -1,75 +1,76 @@
 # Control flow
 
+Conditions accept any value; it is converted to `bool` by the truthiness rules in type.md.
+
 ## if
 ```
-if (boolean) {} 
-else if (boolean) {}
+if (condition) {}
+else if (condition) {}
 else {}
 
 
 const b = true;
-if(b)
+if (b)
 
-const x = 1, y = 2, z = 3; 
-if(x < y < x)
+const x = 1, y = 2, z = 3;
+if (x < y < z)
 
 const o = object();
-if(o)
+if (o)
 
 const n = null;
-if(!n)
+if (!n)
 ```
 
 ## for
 ```
-for (initialization; comparison; increment) {} 
+for (initialization; comparison; increment) {}
 then {}
 
-for (Type t : container) {} 
+for (Type: t : container) {}
 then {}
 
 
 for (val i = 0; i < 100; i++)
-for (Int i : Stream.of(1,2,3))
-for (Int i : Stream.of(1..100))
-for (Text c : "Some text")
-for ({Text key, Text value} : Map.of("key", "value"))
+for (i32: i : Stream.of(1, 2, 3))
+for (i32: i : 1..100)
+for (text: c : "Some text")
+for ({text: key, text: value} : Map.of("key", "value"))   // destructuring
 
 val myList = List.of(MyClass());
-for (MyClass o : myList)
+for (MyClass: o : myList)
 
 
-for (val i = 0; i < 100; i++) 
+for (val i = 0; i < 100; i++)
 {
     // some stuff
 } then {
-    Console.output("Done counting to i");
-    // prints "Done counting to 99"
+    System.output("Done counting to " + i);
+    // prints "Done counting to 100"
 }
 
-for (val i = 0; i < 100; i++) 
+for (val i = 0; i < 100; i++)
 {
     if (i > 50) break;
 } then {
-    Console.output("We stopped at i this time");
+    System.output("We stopped at " + i + " this time");
     // prints "We stopped at 51 this time"
 }
 ```
 
 ## while
 ```
-while(comparison) {}
-then{}
+while (comparison) {}
+then {}
 
-do {} while(comparison) 
+do {} while (comparison)
 then {}
 
 
 while (true) {}
-while(i++ < b) {}
+while (i++ < b) {}
 
-do { a++; } while(a < b);
-
+do { a++; } while (a < b);
 ```
 
 ### Special keywords in FOR and WHILE
@@ -84,74 +85,89 @@ Exits the loop
 ### Special keywords after FOR and WHILE
 ```
 // then {}
-Always ran after the end of the loop, and has access to the parameters defined inside the loop
+Always runs after the loop ends (normally or by break),
+and has access to the variables declared in the loop header.
 ```
 
 
 ## switch
+Cases are tested from top to bottom and only the first matching case runs.
+There is no fallthrough.
+
+A case matches when:
+- the case is a value, and it equals the subject (`==`)
+- the case is a type, and the subject is an instance of it
+- the case is a `RegEx`, the subject is `text`, and the whole text matches the pattern
+- the case is `a | b`, and either `a` or `b` matches
+
 ```
-switch(condition) {
+switch (condition) {
     case test: {
         // code
-    };
-    
+    }
+
     // default is added automatically if not specified
     default: {
         // code
-        // implied return null
-    };
+    }
 }
 
 
-// these all match, but only the first will hit
+// these all match, but only the first will run
 val a = "test";
-switch(a) {
+switch (a) {
     case "test": {
-        Console.output(a);
-    };
-    
-    case Text: {
-        Console.output(a);
-    };
-    
-    case RegEx("test"): {
-        Console.output(a);
-    };
-    
-    // Text object or "test" constant
-    case {Text, "test"}: {
-        Console.output(a);
-    };
-}
+        System.output(a);
+    }
 
-val b = switch(a) {
-    case "test": {
-        return "b value";
-    };
+    case text: {
+        System.output(a);
+    }
+
+    case RegEx("test"): {
+        System.output(a);
+    }
+
+    // text object or "test" constant
+    case text | "test": {
+        System.output(a);
+    }
 }
 
 
 val c = ..3;
-switch(c) {
+switch (c) {
     case ..3: {
-        // this matches because its the same value
-    };
-    
+        // this matches because it is the same value
+    }
+
     case [0, 1, 2, 3]: {
-        // this matches because its the same value
-    };
+        // this would also match, because it is the same value
+    }
 }
 
 switch (c) {
 
-    // Int or "testy"
-    case {Int, "testy"}: {
-        Console.output(a);
-    };
-    
-    // Float or "test"
-    case {Float, "test"}: {
-        Console.output(a);
-    };
+    // i32 or "testy"
+    case i32 | "testy": {
+        System.output(c);
+    }
+
+    // f64 or "test"
+    case f64 | "test": {
+        System.output(c);
+    }
+}
+```
+
+### switch as an expression
+A switch can be used as a value. A case gives its value with `yield`.
+`return` inside a case always returns from the enclosing function.
+If no case yields, the value is `null` (this includes the implicit default).
+```
+val b = switch (a) {
+    case "test": {
+        yield "b value";
+    }
 }
 ```

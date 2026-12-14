@@ -1,5 +1,7 @@
 # Classes
 
+Class bodies contain only declarations (fields, consts, constructors, functions and operators).
+Statements must be inside a function.
 
 ```
 class MyClass {
@@ -9,20 +11,46 @@ class MyClass {
 }
 ```
 
-
-Classes can have generic parameters
+## Constructors
+A constructor is declared with the class name and has no return type.
+A class without a constructor gets a default one without parameters.
+An instance is created by calling the class name.
 ```
-class <X, Y> myClass 
+class Point {
+    i32: x;
+    i32: y;
+
+    Point(i32: x, i32: y) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+val p = Point(1, 2);
+```
+
+## Generics
+Classes can have generic parameters, declared between `class` and the name.
+When a generic type is used, the arguments come after the name.
+```
+class <X, Y> MyClass
 {
-    function add(X:x, Y:y) 
+    function add(X: x, Y: y)
     {
         return x + y;
     }
 }
+
+MyClass<i32, i32>: m = MyClass();
 ```
 
+## Enums
 
-Enums are classes with `pure` variables
+Enums are classes with a fixed set of instances (their values).
+Enum values are constants: their fields cannot be changed.
+
+The parameters of an enum constructor are stored as read-only fields with the same name.
+
 ```
 enum MyEnum {
     A, B, C, D;
@@ -30,50 +58,62 @@ enum MyEnum {
 
 enum MyEnum2 {
     A(2), B(5), C(8), D(10);
-    MyEnum2(Int:value);
+    MyEnum2(i32: value);
 }
 
 enum MyEnum3 {
     A(RegEx("abc")), B(RegEx("ace")), C(RegEx("test")), D(RegEx("abcd"));
-    MyEnum2(RegEx:value);
+    MyEnum3(RegEx: value);
 }
 
 enum MyEnum4 {
     A(2), B(5), C(8), D(2);
-    MyEnum4(Int:value);
+    MyEnum4(i32: value);
 }
+```
 
+An enum can extend another enum. It inherits the parent's values,
+and its own values continue the parent's ordinals.
+```
+// E.ordinal() == 4
 enum MyEnum5 extends MyEnum4 {
     E(2), F(5), G(8), H(2);
 }
 
 enum MyEnum6 extends MyEnum4 {
     E("asd"), F("asd"), G("asd"), H("ASd");
-    
-    MyEnum6(Text: value) 
+
+    MyEnum6(text: value)
     {
         super(2);
     }
 }
+```
 
+### Enum.from
+`from(object)` returns the first value (in declaration order) that matches:
+1. If the enum has constructor parameters: the first value whose first parameter equals the object.
+   A `RegEx` parameter matches a `text` object if the whole text matches the pattern.
+2. Otherwise, or if nothing matched in 1: the value whose ordinal equals the object.
+3. Otherwise `null`.
 
-
+```
 class UseEnum {
     function test() {
-        // return a reference to the enum object
+        // a reference to the enum value
         MyEnum.A;
         MyEnum2.A;
-        
-        // return a value from the enum
-        MyEnum.A.ordinal();  // the index of the item in the class
-        MyEnum2.A.value;     // the parameter named value from the constructor
-        
-        
-        // Create a reference from a value
-        MyEnum.from(2);         //returns MyEnum.C;
-        MyEnum2.from(8);        //retunrs MyEnum2.C;
-        MyEnum3.from("test");   //retunrs MyEnum3.C;
-        MyEnum4.from(2);        //retunrs MyEnum4.A; because it matches by param, then ordinal
+
+        // read from the enum value
+        MyEnum.A.ordinal();  // the index of the value in the enum
+        MyEnum2.A.value;     // the constructor parameter named value
+
+        // look up a value
+        MyEnum.from(2);         // MyEnum.C, by ordinal
+        MyEnum2.from(8);        // MyEnum2.C, by parameter
+        MyEnum3.from("test");   // MyEnum3.C, by RegEx
+        MyEnum4.from(2);        // MyEnum4.A, the first of A and D, which both match
+        MyEnum2.from(3);        // MyEnum2.D, no parameter matches, so by ordinal
     }
 }
 ```

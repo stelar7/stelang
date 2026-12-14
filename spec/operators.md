@@ -2,73 +2,72 @@
 
 ## Comparison
 ```
-== Equals
-!= Not Equals
-> Left greater than right
->= Left greater than or equal to right
-< Right greater than left
-=< Right greater than or equal to left
-<=> Comparison (-1 if less, 0 if equal, 1 if greater)
+==  Equal
+!=  Not equal
+>   Left greater than right
+>=  Left greater than or equal to right
+<   Left less than right
+<=  Left less than or equal to right
+<=> Comparison (-1 if left is less, 0 if equal, 1 if greater)
 ```
 
 ##### Chained Comparison
+Comparisons can be chained. A chain is evaluated pairwise on adjacent operands,
+and every operand is evaluated at most once:
 ```
+a < b < c    // (a < b) && (b < c)
+a != b != c  // (a != b) && (b != c); a and c may still be equal
 a == b == c
-a != b != c
 a > b > c
 a >= b >= c
-a < b < c
-a =< b =< c
+a <= b <= c
 ```
+`<=>` cannot be chained, since its result is not a `bool`.
 
 ## Arithmetic
 
-Arithmatic operators allow overflow
+Arithmetic operators wrap on overflow (two's complement).
 
 ```
 + Addition
 - Subtraction
 * Multiply
-/ Divide
-% Remainder
-```
-```
-Arithmatic operators have an implicit 0 prefix;
-this allows you to do:
-
-+5, which is equal to 0 + 5 == 5
--5, which is equal to 0 - 5 == -5
+/ Divide (integer division truncates toward zero)
+% Remainder (has the sign of the left operand)
 ```
 
 ```
-You can do pre- and postfix operations on variables and constants
+Unary + and - are prefix operators that bind tighter than any binary operator:
 
-++i prefix increment
-i++ postfix increment
++5    // 5
+-5    // -5
+a * -5  // a * (-5)
+```
+
+```
+Increment and decrement work on variables only (not on `const`):
+
+++i prefix increment: increments i, then yields the new value
+i++ postfix increment: yields the old value, then increments i
 --i prefix decrement
 i-- postfix decrement
 
 {
-    i = 0;
-    i = i++ + 3; 
-    // i = 0 + 3;
-    // i = i + 1
-    
-    i = i++ + 3;
-    // i = 1 + 3;
-    // i = i + 1
-    
-    // i is now == 5;
-}
+    val i = 0;
+    val j = i++ + 3;
+    // j == 3 (0 + 3), i == 1
 
+    j = ++i + 3;
+    // i == 2, j == 5 (2 + 3)
+}
 ```
+Modifying a variable more than once in the same expression (e.g. `i = i++ + 3`) is a compile error.
 
 ## Logic
 ```
-&& And 
-|| Or
-! Not
-= Set
+&& And (short-circuit)
+|| Or  (short-circuit)
+!  Not
 ```
 
 ## Bitwise
@@ -80,42 +79,63 @@ i-- postfix decrement
 << Shift left
 >> Shift right
 
-// shifts always shifts in 0s
+// shifts always shift in 0s
 ```
 
-
-All operators can be prefixed with `=` to set the value on the left param.
+## Assignment
 ```
-a === b  // a = (a == b)
-a =!= b  // a = (a != b)
-a => b   // a = (a > b)
-a =>= b  // a = (a >= b)
-a =< b   // a = (a < b)
-a =<= b  // a = (a <= b)
-a =<=> b // a = (a <=> b)
-
-a =+ b  // a = (a + b)
-a =- b  // a = (a - b)
-a =* b  // a = (a * b)
-a =/ b  // a = (a / b)
-a =% b  // a = (a % b)
-
-a =&& b  // a = (a && b)
-a =|| b  // a = (a || b)
-a =! b  // a = (a && !b)
-
-a =& b  // a = (a & b)
-a =| b  // a = (a | b)
-a =^ b  // a = (a ^ b)
-a =>> b  // a = (a >> b)
-a =<< b  // a = (a << b)
+= Set
 ```
 
+The arithmetic, logic and bitwise operators have a compound form `op=`,
+where `a op= b` means `a = a op b` (and `a` is evaluated only once):
+```
+a += b   // a = a + b
+a -= b   // a = a - b
+a *= b   // a = a * b
+a /= b   // a = a / b
+a %= b   // a = a % b
+
+a &&= b  // a = a && b
+a ||= b  // a = a || b
+
+a &= b   // a = a & b
+a |= b   // a = a | b
+a ^= b   // a = a ^ b
+a <<= b  // a = a << b
+a >>= b  // a = a >> b
+```
+Comparison operators have no compound form.
+
+Assignment is a statement, not an expression: `if (a = b)` is a compile error.
+
+## Precedence
+From highest to lowest. Binary operators of equal precedence are left-associative,
+except assignment, which is right-associative.
+```
+1.  ()  []  .  x++  x--                 call, index, member, postfix
+2.  ++x  --x  +x  -x  !                 prefix / unary
+3.  *  /  %
+4.  +  -
+5.  <<  >>
+6.  &
+7.  ^
+8.  |
+9.  ..                                   range
+10. <  <=  >  >=  ==  !=  <=>           comparison (chainable, see above)
+11. &&
+12. ||
+13. ? :                                  ternary
+14. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
+```
 
 ## Operator overloading
-Operators can be set on your own classes with the following syntax;
+Operators can be defined on your own classes with the following syntax:
 ```
-operator+ (MyClass:left, other_class: right): Int {
+operator + (MyClass: left, OtherClass: right): i32 {
     return left.some_field + right.other_field;
 }
 ```
+Overloadable: `+ - * / % & | ^ << >> < <= > >= == != <=>` and unary `- !`.
+Compound assignments use the matching binary operator; they cannot be overloaded separately.
+If `<=>` is defined, the other comparison operators are derived from it unless defined explicitly.

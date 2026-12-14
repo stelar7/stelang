@@ -1,33 +1,42 @@
 # Variables
 
 ```
-All variables are class private
-Variables without a keyword are dynamic by default
+Variables declared in a class body are fields. Fields are class private.
+Variables declared inside a function or block are local to that block.
+
+A declaration starts with a type, `val` or `const`.
 ```
 
-## Initialization
+## Typed
 ```
-Int: value = 31;
+The type is given before the name, separated by `:`
+
+i32: value = 31;
+text: name;          // initialized to null
 ```
 
 ## Constants
 ```
-Constant variables are defined with a prefixed 'const' keyword
+Constants are declared with the `const` keyword. The type is inferred from the value.
+A const must be initialized, and its value must be known at compile time.
+A const declared in a class body belongs to the class, not to an instance.
 
 const num = 31;
 const txt = "abd";
 
-num = 31 // ok, since the value is known at compile time, and is the same
-num = 1; // compile error
+num = 31; // ok, the compiler can prove the value does not change
+num = 1;  // compile error
 ```
 
 ## Dynamic
 ```
-Dynamic variables are defined with a prefixed 'val' keyword
+Dynamic variables are declared with the `val` keyword.
+The type is inferred from the value and can change on reassignment.
 
 val num = 31;
 val txt = "abd";
 
-num = 31 // ok
-num = 1; // ok
+num = 31;    // ok
+num = 1;     // ok
+num = "one"; // ok, num is now text
 ```

@@ -1,14 +1,17 @@
 # Default classes
 
+Argument names in these lists: `int` is any integer type, `float` any float type,
+`a...` means any number of arguments.
 
-## Bool
+
+## bool
 ```
 .toggle()
 .TRUE
 .FALSE
 ```
 
-## Text
+## text
 ```
 .at(int)
 .concat(text)
@@ -32,7 +35,7 @@
 .toTitleCase()
 ```
 
-## Num
+## Integers (i8, i16, i32, i64)
 ```
 .MAX
 .MIN
@@ -45,13 +48,14 @@
 .toBinary()
 .highestOneBit()
 .sign()
-.rotateLeft(num)
-.rotateRight(num)
+.rotateLeft(int)
+.rotateRight(int)
 ```
 
-## Float
+## Floats (f32, f64)
 ```
 .INFINITY
+.NaN
 .isInfinite()
 .isNaN()
 .toHex()
@@ -74,7 +78,7 @@
 ## System
 ```
 .output(text)
-.outputFormat(text, params)
+.outputFormat(text, a...)
 
 .input()
 
@@ -89,7 +93,7 @@
 .asin(a)
 .acos(a)
 .atan(a)
-.atan2(a)
+.atan2(y, x)
 .sin(a)
 .cos(a)
 .tan(a)
@@ -116,11 +120,11 @@
 
 ## Random
 ```
-.num()          // random number between Num.min and Num.max 
-.numP()         // random number between 0 and Num.max
-.numN()         // random number between Num.min and -0 
+.num()          // random i64 between i64.MIN and i64.MAX
+.numP()         // random number between 0 and i64.MAX
+.numN()         // random number between i64.MIN and -1
 .numP(max)      // random number between 0 and max
-.numN(min)      // random number between min and -0
+.numN(min)      // random number between min and -1
 .num(min, max)  // random number between min and max
 
 .nums()         // infinite stream of numbers 
@@ -161,10 +165,10 @@
 ```
 <Type>
 .add(a...)
-.add(list)
+.addAll(list)
 
-.contains(a...)
-.contains(list)
+.contains(a...)            // true if it contains all of a
+.containsAll(list)
 
 .of(a...)
 
@@ -222,13 +226,13 @@
 ## Map
 ```
 <Key, Value>
-.of(key..., value...)
+.of(key, value, key, value...)   // alternating keys and values
 
 .get(key)
 .getDefault(key, default)
 
 .put(key, value)
-.put(map)
+.putAll(map)
 
 .hasKey(key)
 .hasValue(value)
@@ -246,14 +250,14 @@
 
 ## Json
 ```
-.read(text)
+.parse(text)
 .read(path)
 
 .get(text)
 .set(text, value)
 
 .asText()
-.asNum()
+.asInt()
 .asFloat()
 .asBool()
 .asArray()
@@ -270,24 +274,21 @@
 .parse(text)
 
 .write(text)
-.write(num[]) // writes the numbers as binary, so 255 is written as the raw byte 11111111
+.write(i8[])  // writes the numbers as binary, so 255 is written as the raw byte 11111111
 .read()
 
 .parent()
-.resolve()
+.resolve(text)
 .filename()
 ```
 
-####RandomAccessReader
+#### RandomAccessReader
 ```
 .readBoolean()
-.readBytes(num)
-.readnum()
-.readText(num)  // read num bytes of text
-.readText()     // reads the remaining of the reader as a text string
-
-
-
+.readBytes(int)
+.readInt()
+.readText(int)  // read int bytes of text
+.readText()     // reads the rest of the reader as text
 ```
 
 ## HTTP
@@ -320,7 +321,7 @@
 .onMessage(function)
 ```
 
-##Vectors
+## Vectors
 ```
 // Vector2
 <X, Y>
@@ -348,7 +349,7 @@
 // DateTime
 .now()
 .of(instant)
-.ofEpoch(num)
+.ofEpoch(i64)
 
 .get(field)
 .set(field, value)
@@ -387,8 +388,8 @@
 .set(field, value)
 .plus(field, value)
 .minus(field, value)
-.multiplied(float)
-.divided(float)
+.multiplied(f64)
+.divided(f64)
 .negated()
 
 
@@ -421,12 +422,13 @@ FOREVER
 
 ## Crypto
 ```
-.to/from
-
-A1Z26
-Base64
-Caesar
-Vigenere
-
-
+// Each cipher has .encode and .decode, both returning text
+Crypto.A1Z26.encode(text)           // "abc" -> "1-2-3"
+Crypto.A1Z26.decode(text)
+Crypto.Base64.encode(text)
+Crypto.Base64.decode(text)
+Crypto.Caesar.encode(text, int)     // int is the shift
+Crypto.Caesar.decode(text, int)
+Crypto.Vigenere.encode(text, text)  // second text is the key
+Crypto.Vigenere.decode(text, text)
 ```
