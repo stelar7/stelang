@@ -26,7 +26,7 @@ A function marked `async` returns a `Task<T>`: a value that will be ready later.
 (An `async generate function` is the exception: it gives an `AsyncIterable`, see functions.md.)
 The return type is written as the value's type; `async` adds the `Task`.
 ```
-async function fetchText(text: url): text throws HttpError {
+async function fetchText(Text: url): Text throws HttpError {
     val address = Http.create(url) catch (e) { throw HttpError("bad url: {e.message()}"); };
     val response = try await address.getAsync();
     return response.text();
@@ -39,11 +39,11 @@ Calling an async function starts it and returns its `Task` at once.
 `await` waits for a `Task` and gives its value. It can only be used in an `async` function or `async test`.
 While waiting, other tasks on the same thread run.
 ```
-async function sizes(text...: urls): i32[] throws HttpError {
+async function sizes(Text...: urls): Int32[] throws HttpError {
     val tasks = urls.asList().map(u -> fetchText(u));     // all requests start now
     val results = await Task.all(tasks);                  // wait for all of them
-    val lengths = List.empty<i32>();
-    for (text: body : results) {          // each element is a Result; the loop unwraps it
+    val lengths = List.empty<Int32>();
+    for (Text: body : results) {          // each element is a Result; the loop unwraps it
         lengths.add(body.size());
     } else (e) {
         throw e;
@@ -89,7 +89,7 @@ and every captured value must be `Sendable`. Values sent through a channel, and 
 must be `Sendable` too.
 
 A type is `Sendable` if it cannot be changed, or is made to be shared:
-- numbers, `bool`, `char`, `text`, enum values without data (values with data follow the class rule below)
+- numbers, `Bool`, `Char`, `Text`, enum values without data (values with data follow the class rule below)
 - tuples, `Option`, `Result` and arrays of `Sendable` values; an array is copied when it is captured or sent,
   so the other thread gets its own copy
 - classes with no fields, whose properties are all get-only and `Sendable` (such as data classes of `Sendable` values)
@@ -100,10 +100,10 @@ The compiler checks this; sending anything else is a compile error.
 ## Channels
 A `Channel<T>` passes values from one thread to another, in order.
 ```
-val lines = Channel<text>();
+val lines = Channel<Text>();
 
 Thread.start(() -> {
-    for (text: line : Io.parse(path).lines()) {
+    for (Text: line : Io.parse(path).lines()) {
         lines.send(line);
     } else (e) {
         System.error("cannot read {path}: {e.message()}");
@@ -111,20 +111,20 @@ Thread.start(() -> {
     lines.close();
 });
 
-for (text: line : lines) {      // receives until the channel is closed
+for (Text: line : lines) {      // receives until the channel is closed
     System.output(line);
 }
 ```
 - `send` waits while the channel is full; `receive` waits while it is empty.
 - `receive()` gives an `Option`: empty once the channel is closed and drained.
 - A channel is `Iterable`, so a `for` loop receives until it is closed.
-- `Channel<T>(i32: capacity)` sets how many values it holds before `send` waits; the default is 0,
+- `Channel<T>(Int32: capacity)` sets how many values it holds before `send` waits; the default is 0,
   so each `send` waits for a `receive`.
 
 ## Mutex and Atomic
-When threads must share one changing value, wrap it in a `Mutex<T>` or, for integers and `bool`, an `Atomic<T>`.
+When threads must share one changing value, wrap it in a `Mutex<T>` or, for integers and `Bool`, an `Atomic<T>`.
 ```
-val counter = Mutex(Map.empty<text, i32>());
+val counter = Mutex(Map.empty<Text, Int32>());
 
 counter.lock(map -> {           // only one thread at a time runs this
     map.put("hits", map.getOr("hits", 0) + 1);
@@ -143,7 +143,7 @@ An `async generate function` produces values with `await` between them, and `for
 `Task.spawn` runs a lambda on a thread from a shared pool and returns a `Task`, so async code can await parallel work.
 The lambda follows the same `Sendable` rules as `Thread.start`.
 ```
-async function checksum(text: path): u64 throws IOError {
+async function checksum(Text: path): UInt64 throws IOError {
     val bytes = try await Io.parse(path).readBytesAsync();
     return await Task.spawn(() -> bytes.hash());     // hashed on another core; this thread stays free
 }

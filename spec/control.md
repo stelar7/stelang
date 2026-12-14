@@ -1,6 +1,6 @@
 # Control flow
 
-Conditions accept any value; it is converted to `bool` by the truthiness rules in type.md.
+Conditions accept any value; it is converted to `Bool` by the truthiness rules in type.md.
 
 ## if
 ```
@@ -24,7 +24,7 @@ else (e) {}
 ```
 
 ### is
-`value is pattern` tests one pattern (see [Patterns](#patterns)) and gives a `bool`.
+`value is pattern` tests one pattern (see [Patterns](#patterns)) and gives a `Bool`.
 Variables the pattern binds can be used where the test is known to be true.
 ```
 if (shape is Shape.Circle(val r)) {
@@ -35,7 +35,7 @@ if (animal is Dog: d && d.isGoodBoy()) { }       // the right side of && sees d
 
 while (next() is Token.Word(val w)) { words.add(w); }
 
-val isOrigin = point is (0, 0);                  // no bindings: a plain bool
+val isOrigin = point is (0, 0);                  // no bindings: a plain Bool
 ```
 - Bindings are in scope in the rest of an `&&` chain after the test, and in the `if` or `while` body when the test is the whole condition
   or part of an `&&` chain in it. They are not in scope in an `else`, or after `||` or `!`.
@@ -51,12 +51,15 @@ then {}
 for (Type: t : container) {}    // container is anything Iterable (see traits.md)
 then {}
 
+for (val t : container) {}      // the same, with t's type inferred from the container
+
 
 for (val i = 0; i < 100; i++)
-for (i32: i : Stream.of(1, 2, 3))
-for (i32: i : 1..100)
-for (char: c : "Some text")
-for ((text: key, text: value) : Map.of(("key", "value")))   // destructuring a tuple, see type.md
+for (Int32: i : Stream.of(1, 2, 3))
+for (Int32: i : 1..100)
+for (Char: c : "Some text")
+for (val c : "Some text")                                    // c is a Char
+for ((Text: key, Text: value) : Map.of(("key", "value")))   // destructuring a tuple, see type.md
 
 val myList = List.of(MyClass());
 for (MyClass: o : myList)
@@ -107,8 +110,8 @@ Exits the loop
 A loop can be given a label, written before it with a colon. `break` and `continue` can then name the loop they apply to,
 so an inner loop can stop or continue an outer one.
 ```
-outer: for (i32: row : 0..9) {
-    for (i32: col : 0..9) {
+outer: for (Int32: row : 0..9) {
+    for (Int32: col : 0..9) {
         if (grid[row][col] == target) {
             found = (row, col);
             break outer;            // leaves both loops
@@ -138,7 +141,7 @@ There is no fallthrough.
 A case matches when:
 - the case is a value, and it equals the subject (`==`)
 - the case is a type, and the subject is an instance of it (or implements it, for a trait)
-- the case is a `RegEx`, the subject is `text`, and the whole text matches the pattern
+- the case is a `RegEx`, the subject is `Text`, and the whole text matches the pattern
 - the case is `a | b`, and either `a` or `b` matches
 - the case is a pattern, and the subject has its shape (see [Patterns](#patterns))
 
@@ -167,7 +170,7 @@ switch (a) {
         System.output("starts with t");
     }
 
-    case text: {
+    case Text: {
         System.output("any other text");     // covers everything left; a case after it would be a compile error
     }
 }
@@ -187,13 +190,13 @@ switch (c) {
 ToText: v = 5;
 switch (v) {
 
-    // an i32 or an i64
-    case i32 | i64: {
+    // an Int32 or an Int64
+    case Int32 | Int64: {
         System.output("an integer: {v}");
     }
 
-    // an f32 or an f64
-    case f32 | f64: {
+    // an Float32 or an Float64
+    case Float32 | Float64: {
         System.output("a float: {v}");
     }
 }
@@ -205,9 +208,9 @@ A case label can be a pattern, which checks the shape of the subject and takes i
 _                       matches anything
 42, "text"              a value: matches if equal (==)
 ..3, 1..5, 0..<5, 'a'..'z'  a range: matches the integers or chars it contains
-i32                     a type: matches values of that type (or subclass, or trait implementation)
+Int32                     a type: matches values of that type (or subclass, or trait implementation)
 val name                matches anything, and names it
-i32: name               matches values of that type, and names them as that type
+Int32: name               matches values of that type, and names them as that type
 (p1, p2, ...)           a tuple: matches if each element matches its pattern
 Shape.Circle(p1)        an enum value with data: matches that value, and its fields against the patterns
 Point(p1, p2)           a data class: matches instances, and their fields against the patterns

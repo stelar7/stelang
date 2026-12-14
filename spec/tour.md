@@ -12,13 +12,13 @@ Every day starts the same way, so the shared code lives in one module:
 // aoc/input.st7
 
 /// The whole input file, named by the first command-line argument (default "input.txt").
-global function input(): text throws IOError {
+global function input(): Text throws IOError {
     val path = System.args().get(0) catch "input.txt";
     return try Io.parse(path).read().trim();
 }
 
 /// The input, one line at a time.
-global function inputLines(): text[] throws IOError {
+global function inputLines(): Text[] throws IOError {
     return try input().lines();
 }
 ```
@@ -37,10 +37,10 @@ multiply it by how often it appears in the right column, and add those up.
 // day01.st7
 import inputLines from "aoc/input";
 
-function solve(text[]: lines): (i64, i64) {
-    val left = List.empty<i64>();
-    val right = List.empty<i64>();
-    for (text: line : lines) {
+function solve(Text[]: lines): (Int64, Int64) {
+    val left = List.empty<Int64>();
+    val right = List.empty<Int64>();
+    for (val line : lines) {
         val pair = line.ints();
         left.add(pair[0]);
         right.add(pair[1]);
@@ -79,10 +79,10 @@ if removing any one level makes it safe.
 // day02.st7
 import inputLines from "aoc/input";
 
-pure function isSafe(i64[]: levels): bool {
+pure function isSafe(Int64[]: levels): Bool {
     val direction = Math.sign(levels[1] - levels[0]);
     if (direction == 0) return false;
-    for (i32: i : 1..<levels.size()) {
+    for (val i : 1..<levels.size()) {
         val step = levels[i] - levels[i - 1];
         if (Math.sign(step) != direction || Math.abs(step) > 3) return false;
     }
@@ -90,8 +90,8 @@ pure function isSafe(i64[]: levels): bool {
 }
 
 /// Every copy of levels with one level left out.
-generate function withOneRemoved(i64[]: levels): i64[] {
-    for (i32: i : levels.indices()) {
+generate function withOneRemoved(Int64[]: levels): Int64[] {
+    for (val i : levels.indices()) {
         val copy = levels.asList();
         copy.remove(i);
         yield copy.asArray();
@@ -118,14 +118,14 @@ where `a` and `b` have 1 to 3 digits. **Part 2:** `do()` and `don't()` turn late
 import input from "aoc/input";
 
 enum Instruction {
-    Mul(i64: a, i64: b),
+    Mul(Int64: a, Int64: b),
     Do,
     Dont;
 }
 
 const PATTERN = RegEx("""mul\(\d{{1,3}},\d{{1,3}}\)|do\(\)|don't\(\)""");
 
-function parse(text: memory): List<Instruction> {
+function parse(Text: memory): List<Instruction> {
     return PATTERN.findAll(memory).map(m -> switch (m.text()) {
         case "do()":    { yield Instruction.Do; }
         case "don't()": { yield Instruction.Dont; }
@@ -136,10 +136,10 @@ function parse(text: memory): List<Instruction> {
     });
 }
 
-pure function run(List<Instruction>: program, bool: conditionals = false): i64 {
-    i64: sum = 0;
-    bool: enabled = true;
-    for (Instruction: instruction : program) {
+pure function run(List<Instruction>: program, Bool: conditionals = false): Int64 {
+    Int64: sum = 0;
+    Bool: enabled = true;
+    for (val instruction : program) {
         switch (instruction) {
             case Instruction.Mul(val a, val b): { if (enabled) sum += a * b; }
             case Instruction.Do:                { enabled = true; }
@@ -167,7 +167,7 @@ function main() throws IOError {
 Days 4, 6, 8 and 10 are grid puzzles, so the grid gets a module of its own, with a `Point` that has operators:
 ```
 // aoc/grid.st7
-global data class Point(i32: x, i32: y) {
+global data class Point(Int32: x, Int32: y) {
     global const UP = Point(0, -1);
     global const NEIGHBOURS = [Point(0, -1), Point(1, 0), Point(0, 1), Point(-1, 0)];
     global const ALL_DIRECTIONS = [Point(0, -1), Point(1, -1), Point(1, 0), Point(1, 1),
@@ -175,47 +175,47 @@ global data class Point(i32: x, i32: y) {
 
     operator + (Point: a, Point: b): Point { return Point(a.x + b.x, a.y + b.y); }
     operator - (Point: a, Point: b): Point { return Point(a.x - b.x, a.y - b.y); }
-    operator * (Point: p, i32: k): Point { return Point(p.x * k, p.y * k); }
+    operator * (Point: p, Int32: k): Point { return Point(p.x * k, p.y * k); }
 
     /// The direction a quarter turn clockwise from this one (y grows downwards).
     global function turnRight(): Point { return Point(-y, x); }
 }
 
 global class Grid {
-    char[][]: cells { get; }
-    global i32: width { get; }
-    global i32: height { get; }
+    Char[][]: cells { get; }
+    global Int32: width { get; }
+    global Int32: height { get; }
 
-    Grid(text[]: rows) {
+    Grid(Text[]: rows) {
         cells = rows.asList().map(row -> row.chars()).asArray();
         width = rows[0].size();
         height = rows.size();
     }
 
-    global function contains(Point: p): bool {
+    global function contains(Point: p): Bool {
         return p.x >= 0 && p.x < width && p.y >= 0 && p.y < height;
     }
 
     /// The cell at p; panics outside the grid, like an array.
-    operator [] (Grid: grid, Point: p): char { return grid.cells[p.y][p.x]; }
-    operator []= (Grid: grid, Point: p, char: c) { grid.cells[p.y][p.x] = c; }
+    operator [] (Grid: grid, Point: p): Char { return grid.cells[p.y][p.x]; }
+    operator []= (Grid: grid, Point: p, Char: c) { grid.cells[p.y][p.x] = c; }
 
     /// The cell at p, or empty outside the grid.
-    global function at(Point: p): Option<char> {
+    global function at(Point: p): Option<Char> {
         if (!contains(p)) return Option.empty();
-        return this[p];                          // a char becomes an Option<char>
+        return this[p];                          // a Char becomes an Option<Char>
     }
 
     /// Every point of the grid, row by row.
     global generate function points(): Point {
-        for (i32: y : 0..<height) {
-            for (i32: x : 0..<width) {
+        for (val y : 0..<height) {
+            for (val x : 0..<width) {
                 yield Point(x, y);
             }
         }
     }
 
-    global function find(char: c): List<Point> {
+    global function find(Char: c): List<Point> {
         return points().filter(p -> this[p] == c).asList();
     }
 }
@@ -224,7 +224,7 @@ global class Grid {
   (see [classes.md](classes.md#data-classes)). Its consts are data class instances, built by the compiler.
 - `a + b` calls `operator +`, and `grid[p]` and `grid[p] = c` are index operators (see [operators.md](operators.md#operator-overloading)).
 - `cells` is a property with only `get;` and no `global`: a private, read-only field (see [classes.md](classes.md#read-only-fields)).
-- `return this[p];` returns a `char` where an `Option<char>` is expected; it is wrapped automatically (see [errors.md](errors.md#option)).
+- `return this[p];` returns a `Char` where an `Option<Char>` is expected; it is wrapped automatically (see [errors.md](errors.md#option)).
 - `points()` is a generator method, and `filter` works on it lazily.
 
 ## Day 4: word search
@@ -235,17 +235,17 @@ The input is a grid of letters. **Part 1:** count every `XMAS` in the grid: acro
 import Grid, Point from "aoc/grid";
 import inputLines from "aoc/input";
 
-function spells(Grid: grid, text: word, Point: start, Point: step): bool {
-    for ((i32: i, char: c) : word.enumerate()) {
+function spells(Grid: grid, Text: word, Point: start, Point: step): Bool {
+    for (val (i, c) : word.enumerate()) {
         if (!grid.at(start + step * i).contains(c)) return false;
     }
     return true;
 }
 
-function isCross(Grid: grid, Point: p): bool {
+function isCross(Grid: grid, Point: p): Bool {
     if (!grid.at(p).contains('A')) return false;
-    val down = text.of(grid.at(p + Point(-1, -1)) catch '.', grid.at(p + Point(1, 1)) catch '.');
-    val up = text.of(grid.at(p + Point(-1, 1)) catch '.', grid.at(p + Point(1, -1)) catch '.');
+    val down = Text.of(grid.at(p + Point(-1, -1)) catch '.', grid.at(p + Point(1, 1)) catch '.');
+    val up = Text.of(grid.at(p + Point(-1, 1)) catch '.', grid.at(p + Point(1, -1)) catch '.');
     return down is ("MS" | "SM") && up is ("MS" | "SM");
 }
 
@@ -257,7 +257,7 @@ function main() throws IOError {
     System.output("part 2: {crosses}");
 }
 ```
-- Iterating a text gives its `char`s, and `enumerate()` adds their indexes. `'A'` is a char literal (see [type.md](type.md#char)).
+- Iterating a text gives its `Char`s, and `enumerate()` adds their indexes. `'A'` is a char literal (see [type.md](type.md#char)).
 - `grid.at(...).contains(c)` checks an `Option` holds a given value; outside the grid it is empty, so the word does not match.
 - `catch '.'` gives a fallback for an empty `Option` (see [errors.md](errors.md)).
 - `down is ("MS" | "SM")` tests a pattern with two alternatives (see [control.md](control.md#is)).
@@ -273,16 +273,16 @@ import input from "aoc/input";
 function main() throws IOError {
     val sections = try input().paragraphs();
 
-    val rules = Set.empty<(i64, i64)>();
-    for (text: line : sections[0].lines()) {
+    val rules = Set.empty<(Int64, Int64)>();
+    for (val line : sections[0].lines()) {
         val pages = line.ints();
         rules.add((pages[0], pages[1]));
     }
-    val order = (i64: a, i64: b) -> rules.contains((a, b)) ? -1 : rules.contains((b, a)) ? 1 : 0;
+    val order = (Int64: a, Int64: b) -> rules.contains((a, b)) ? -1 : rules.contains((b, a)) ? 1 : 0;
 
-    i64: part1 = 0;
-    i64: part2 = 0;
-    for (text: line : sections[1].lines()) {
+    Int64: part1 = 0;
+    Int64: part2 = 0;
+    for (val line : sections[1].lines()) {
         val pages = line.ints();
         val sorted = pages.sort(order);
         val middle = sorted[sorted.size() / 2];
@@ -298,7 +298,7 @@ function main() throws IOError {
 ```
 - `paragraphs()` splits the input at its blank line (see [builtin.md](builtin.md#text)).
 - The rules go in a `Set` of tuples: tuples are `Hashable` and `Equatable` already (see [traits.md](traits.md#built-in-traits)).
-- `order` is a lambda; its type is inferred as `Function<i64, i64, i32>`, and `sort` uses it as the comparator.
+- `order` is a lambda; its type is inferred as `Function<Int64, Int64, Int32>`, and `sort` uses it as the comparator.
   It reads `rules` from the enclosing function (see [functions.md](functions.md#capture)).
 - `sort` gives a sorted copy, so `sorted == pages` compares the two lists element by element (see [type.md](type.md#equality)).
 - The ternaries nest to the right: `c1 ? -1 : c2 ? 1 : 0` (see [operators.md](operators.md#ternary)).
@@ -334,8 +334,8 @@ function main() throws IOError {
     val start = assert grid.find('^').first();
     val path = assert walk(grid, start);
 
-    i32: loops = 0;
-    for (Point: p : path) {
+    Int32: loops = 0;
+    for (val p : path) {
         if (p == start) continue;
         grid[p] = '#';                              // try an obstacle here...
         if (walk(grid, start).isEmpty()) loops++;
@@ -359,13 +359,13 @@ Each line is a target and some numbers: `190: 10 19`. **Part 1:** add up the tar
 // day07.st7
 import inputLines from "aoc/input";
 
-data class Equation(i64: target, i64[]: numbers);
+data class Equation(Int64: target, Int64[]: numbers);
 
-pure function solvable(Equation: e, bool: concat = false): bool {
+pure function solvable(Equation: e, Bool: concat = false): Bool {
     return reach(e, 1, e.numbers[0], concat);
 }
 
-pure function reach(Equation: e, i32: next, i64: value, bool: concat): bool {
+pure function reach(Equation: e, Int32: next, Int64: value, Bool: concat): Bool {
     if (value > e.target) return false;             // values never shrink
     if (next == e.numbers.size()) return value == e.target;
     val n = e.numbers[next];
@@ -374,8 +374,8 @@ pure function reach(Equation: e, i32: next, i64: value, bool: concat): bool {
         || concat && reach(e, next + 1, join(value, n), concat);
 }
 
-pure function join(i64: a, i64: b): i64 {
-    i64: shift = 10;
+pure function join(Int64: a, Int64: b): Int64 {
+    Int64: shift = 10;
     while (shift <= b) shift *= 10;
     return a * shift + b;
 }
@@ -403,7 +403,7 @@ async function main() throws IOError {
 - `n[1..]` slices the list from its second number to the end (see [type.md](type.md#slicing)).
 - `solvable(e)` uses the default `concat = false`; `filter(e -> solvable(e))` needs a lambda, since a reference to `solvable`
   would take both parameters (see [functions.md](functions.md#function-references)).
-- `0i64` is an `i64` literal, so both branches of the ternary are `i64`s.
+- `0i64` is an `Int64` literal, so both branches of the ternary are `Int64`s.
 
 ## Day 8: antennas
 The map has antennas, each marked with a letter or digit for its frequency. **Part 1:** for every pair of antennas with the same frequency,
@@ -414,11 +414,11 @@ the points in line with both, twice as far from one as from the other, are antin
 import Grid, Point from "aoc/grid";
 import inputLines from "aoc/input";
 
-function antinodes(Grid: grid, Map<char, List<Point>>: antennas, bool: harmonics): i32 {
+function antinodes(Grid: grid, Map<Char, List<Point>>: antennas, Bool: harmonics): Int32 {
     val found = Set.empty<Point>();
-    for ((_, List<Point>: group) : antennas) {
-        for (Point: a : group) {
-            for (Point: b : group) {
+    for (val (_, group) : antennas) {
+        for (val a : group) {
+            for (val b : group) {
                 if (a == b) continue;
                 val step = a - b;
                 if (harmonics) {
@@ -443,7 +443,7 @@ function main() throws IOError {
     System.output("part 2: {antinodes(grid, antennas, harmonics: true)}");
 }
 ```
-- `groupBy` collects the antennas into a `Map` from frequency to positions. `char` is `Hashable`, so it can be a key.
+- `groupBy` collects the antennas into a `Map` from frequency to positions. `Char` is `Hashable`, so it can be a key.
 - A `Map` is `Iterable` as `(key, value)` tuples; `_` skips the key (see [type.md](type.md#destructuring)).
 - `p += step` uses `Point`'s `operator +` (see [operators.md](operators.md#operator-overloading)).
 
@@ -456,24 +456,24 @@ each into the leftmost gap before it that is big enough, and compute the same ch
 // day09.st7
 import input from "aoc/input";
 
-data class Span(i32: start, i32: length);
+data class Span(Int32: start, Int32: length);
 
 /// One entry per block: the file number, or empty for free space.
-function expand(text: map): List<Option<i32>> {
-    val blocks = List.empty<Option<i32>>();
-    for ((i32: i, char: c) : map.enumerate()) {
+function expand(Text: map): List<Option<Int32>> {
+    val blocks = List.empty<Option<Int32>>();
+    for (val (i, c) : map.enumerate()) {
         val content = i % 2 == 0 ? Option.of(i / 2) : Option.empty();
-        for (i32: n : 0..<(assert c.digitValue())) {
+        for (val n : 0..<(assert c.digitValue())) {
             blocks.add(content);
         }
     }
     return blocks;
 }
 
-function moveBlocks(List<Option<i32>>: disk): List<Option<i32>> {
+function moveBlocks(List<Option<Int32>>: disk): List<Option<Int32>> {
     val blocks = disk[0..];                         // a copy
-    i32: left = 0;
-    i32: right = blocks.size() - 1;
+    Int32: left = 0;
+    Int32: right = blocks.size() - 1;
     while (left < right) {
         if (blocks[left].isPresent()) {
             left++;
@@ -487,19 +487,19 @@ function moveBlocks(List<Option<i32>>: disk): List<Option<i32>> {
     return blocks;
 }
 
-function moveFiles(text: map): List<Span> {
+function moveFiles(Text: map): List<Span> {
     val files = List.empty<Span>();                 // index = file number
     val gaps = List.empty<Span>();
-    i32: position = 0;
-    for ((i32: i, char: c) : map.enumerate()) {
+    Int32: position = 0;
+    for (val (i, c) : map.enumerate()) {
         val span = Span(position, assert c.digitValue());
         if (i % 2 == 0) files.add(span); else gaps.add(span);
         position += span.length;
     }
 
-    for (i32: id = files.size() - 1; id >= 0; id--) {
+    for (Int32: id = files.size() - 1; id >= 0; id--) {
         val file = files[id];
-        for (i32: g : gaps.indices()) {
+        for (val g : gaps.indices()) {
             val gap = gaps[g];
             if (gap.start >= file.start) break;
             if (gap.length >= file.length) {
@@ -516,13 +516,13 @@ function main() throws IOError {
     val map = try input();
 
     val part1 = moveBlocks(expand(map)).enumerate()
-        .map(((position, block)) -> i64(position) * (block catch 0))
+        .map(((position, block)) -> Int64(position) * (block catch 0))
         .sum();
 
-    i64: part2 = 0;
-    for ((i32: id, Span: file) : moveFiles(map).enumerate()) {
-        for (i32: block : file.start..<(file.start + file.length)) {
-            part2 += i64(block) * id;
+    Int64: part2 = 0;
+    for (val (id, file) : moveFiles(map).enumerate()) {
+        for (val block : file.start..<(file.start + file.length)) {
+            part2 += Int64(block) * id;
         }
     }
     System.output("part 1: {part1}");
@@ -533,7 +533,7 @@ function main() throws IOError {
   `block catch 0` counts it as 0 in the checksum.
 - `disk[0..]` slices the whole list: a copy, so `moveBlocks` does not change its argument (see [type.md](type.md#slicing)).
 - `file.with(start: gap.start)` copies a data class with one field changed (see [classes.md](classes.md#data-classes)).
-- `i64(position)` widens before multiplying, so the product cannot overflow an `i32`; an overflow would panic (see [operators.md](operators.md#arithmetic)).
+- `Int64(position)` widens before multiplying, so the product cannot overflow an `Int32`; an overflow would panic (see [operators.md](operators.md#arithmetic)).
 
 ## Day 10: hiking trails
 The map is a grid of heights from 0 to 9. A trail starts at a 0 and climbs by exactly 1 at each step up, down, left or right, ending at a 9.
@@ -549,7 +549,7 @@ function trailEnds(Grid: grid, Point: p): List<Point> {
     if (height == 9) return List.of(p);
 
     val ends = List.empty<Point>();
-    for (Point: step : Point.NEIGHBOURS) {
+    for (val step : Point.NEIGHBOURS) {
         val next = p + step;
         if (grid.contains(next) && grid[next].digitValue().contains(height + 1)) {
             ends.addAll(trailEnds(grid, next));
@@ -566,7 +566,7 @@ function main() throws IOError {
 }
 ```
 - One recursive function answers both parts: the distinct ends give the score, and all of them the rating.
-- `digitValue()` gives an `Option<i32>`, and `contains` checks it holds the next height (see [builtin.md](builtin.md#char)).
+- `digitValue()` gives an `Option<Int32>`, and `contains` checks it holds the next height (see [builtin.md](builtin.md#char)).
 - `&&` stops early, so `grid[next]` is only read inside the grid.
 
 ## Where next

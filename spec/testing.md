@@ -4,7 +4,7 @@ Tests are written next to the code they test, in `test` blocks at the top level 
 ```
 // math_util.st7
 global class MathUtil {
-    global static pure function gcd(u64: a, u64: b): u64 {
+    global static pure function gcd(UInt64: a, UInt64: b): UInt64 {
         return b == 0 ? a : gcd(b, a % b);
     }
 }

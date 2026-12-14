@@ -125,9 +125,9 @@ typeParam    = [ "in" | "out" ] , identifier , [ "extends" , type , { "&" , type
 ```ebnf
 type         = unionMember , { "|" , unionMember } ;          (* a union: see type.md *)
 unionMember  = [ "pure" ] , baseType , { "[" , "]" } ;     (* "pure" only before Function<...> *)
-baseType     = identifier , [ typeArgs ]                    (* i32, text, List<i32>, MyClass *)
+baseType     = identifier , [ typeArgs ]                    (* Int32, Text, List<Int32>, MyClass *)
              | "(" , type , "," , type , { "," , type } , ")"   (* a tuple *)
-             | "(" , type , ")"                             (* grouping: (i32 | text)[] *)
+             | "(" , type , ")"                             (* grouping: (Int32 | Text)[] *)
              | qualified ;                                  (* a nested type: Crypto.Base64 *)
 typeArgs     = "<" , typeArg , { "," , typeArg } , ">" ;
 typeArg      = type , [ "..." ] ;                           (* "..." only in Function<...> *)
@@ -181,6 +181,7 @@ forStatement = "for" , [ "await" ] , "(" , forHeader , ")" , statement , [ elseH
 forHeader    = [ varDecl | assignment ] , ";" , [ condition ] , ";" , [ assignment | expression ]
              | forVariable , ":" , expression ;
 forVariable  = type , ":" , identifier
+             | "val" , identifier                          (* the element type, inferred *)
              | destructure ;
 
 switchStatement = switch , [ elseHandlers ] ;
@@ -264,7 +265,7 @@ literal      = integer | float | char | text | "true" | "false" ;
 These are resolved by the rules below, not by the grammar alone.
 
 1. **Generic `<`.** After an identifier, `<` starts type arguments only if the identifier names a generic class,
-   trait or function; otherwise it is less-than. This needs the names in scope while parsing. Inside type arguments, `>>` closes two lists: `List<Option<i32>>`.
+   trait or function; otherwise it is less-than. This needs the names in scope while parsing. Inside type arguments, `>>` closes two lists: `List<Option<Int32>>`.
 2. **Lambdas.** A `(` starts lambda parameters if the matching `)` is followed by `->`. Otherwise it is a parenthesized expression.
 3. **`else (`.** After an `if`, `while`, `for` or `switch`, `else (` followed by `identifier )` or `type : identifier )`
    and then `{` is an error handler. An `else` branch whose statement starts with `(` must be wrapped in braces.
@@ -282,7 +283,7 @@ These are resolved by the rules below, not by the grammar alone.
    A bare name is read as a type if it names a type, and as a value to compare with otherwise; it never binds a variable.
    `Name(...)` is a pattern that takes the value apart if `Name` is an enum value with data or a data class,
    and a value (a call) otherwise. After `is`, the same rules apply.
-   A union type with a binding needs parentheses: `case (i32 | text): v:`.
+   A union type with a binding needs parentheses: `case (Int32 | Text): v:`.
    In the middle of a ternary, `x is T : name` would be ambiguous with the `:` of the ternary:
    the `:` always ends the middle operand, so write `c ? (x is T: v) : y`.
    In `case p if cond:`, the `if` starts a guard.
@@ -295,7 +296,7 @@ These are resolved by the rules below, not by the grammar alone.
     A statement that starts with `(` and whose matching `)` is followed by `=` is a destructuring declaration.
     In a `for` header, `(` followed by `type :` or `_` starts destructuring.
 11. **Statement-only assignment.** Assignment is not an expression, so `=` never appears inside an expression.
-12. **`assert`.** `assert x` checks a `bool` condition, or unwraps a `Result` or `Option` (see errors.md).
+12. **`assert`.** `assert x` checks a `Bool` condition, or unwraps a `Result` or `Option` (see errors.md).
     `assert(a, b)` with two arguments adds a message or an error to throw; `assert(a)` is the one-argument form in parentheses.
 13. **Named arguments.** In an argument list, `identifier :` at the start of an argument names it.
     No expression starts with `identifier :`, so this needs one token of lookahead.

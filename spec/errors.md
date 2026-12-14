@@ -12,9 +12,9 @@ There are two kinds of failure:
 An error is an instance of `Error` or a class that extends it.
 ```
 global class SyntaxError extends Error {
-    global i32: line { get; }
+    global Int32: line { get; }
 
-    SyntaxError(text: message, i32: line) {
+    SyntaxError(Text: message, Int32: line) {
         super(message);
         this.line = line;
     }
@@ -22,7 +22,7 @@ global class SyntaxError extends Error {
 ```
 `Error` has:
 ```
-.message(): text
+.message(): Text
 .cause(): Option<Error>   // the error this one wraps
 .wrap(Error): Self        // a copy of this error, of the same type, with its cause set
 .suppressed(): Error[]    // errors from closing `use` values while this one was leaving (see use)
@@ -33,10 +33,10 @@ global class SyntaxError extends Error {
 `E` must be `Error`, a class extending it, or a union of such classes (`ParseError | IOError`).
 A subclass of an error in `E` is also accepted.
 ```
-Result<i32, ParseError>               // an i32, or a ParseError
-Result<void, IOError>                 // nothing, or an IOError
-Result<i32, ParseError | IOError>     // several error types
-Result<i32, Error>                    // any error
+Result<Int32, ParseError>               // an Int32, or a ParseError
+Result<Void, IOError>                 // nothing, or an IOError
+Result<Int32, ParseError | IOError>     // several error types
+Result<Int32, Error>                    // any error
 ```
 A `Result` is an ordinary value: it can be stored, passed and returned.
 
@@ -45,8 +45,8 @@ A `Result` is an ordinary value: it can be stored, passed and returned.
 Result.ok(value)        // a Result holding a value
 Result.err(error)       // a Result holding an error
 
-.isOk(): bool
-.isErr(): bool
+.isOk(): Bool
+.isErr(): Bool
 .value(): T             // panics if it holds an error
 .error(): Option<E>
 .valueOr(T): T
@@ -60,9 +60,9 @@ Unwrap it with one of the constructs under [Handling errors](#handling-errors), 
 Discarding a `Result` (calling a function that returns one as a statement on its own)
 is a compile error, so errors cannot be ignored silently.
 ```
-val r = parseDigit(c);      // ok: r is a Result<i32, ParseError>
+val r = parseDigit(c);      // ok: r is a Result<Int32, ParseError>
 parseDigit(c);              // compile error: Result discarded
-val n = parseDigit(c) + 1;  // compile error: Result is not an i32
+val n = parseDigit(c) + 1;  // compile error: Result is not an Int32
 ```
 
 ### Truthiness
@@ -79,8 +79,8 @@ if (!save(data)) {
 ## Option
 There is no `null`. A value that may be missing has the type `Option<T>`: either a value, or nothing.
 ```
-Option<i32>: some = Option.of(5);
-Option<i32>: none = Option.empty();
+Option<Int32>: some = Option.of(5);
+Option<Int32>: none = Option.empty();
 
 map.get("key")      // an Option<V>
 list.first()        // an Option<T>
@@ -90,28 +90,28 @@ list.first()        // an Option<T>
 Option.of(value)
 Option.empty()
 
-.isPresent(): bool
-.isEmpty(): bool
+.isPresent(): Bool
+.isEmpty(): Bool
 .value(): T             // panics if it is empty
 .valueOr(T): T
-.contains(T): bool      // holds this value: grid.at(p).contains('#')
+.contains(T): Bool      // holds this value: grid.at(p).contains('#')
 .map(function): Option<U>
 ```
 A plain `T` converts to an `Option<T>` wherever one is expected, so `Option.of` can usually be left out:
 ```
-function find(text: name): Option<User> {
+function find(Text: name): Option<User> {
     for (User: u : users) {
         if (u.name == name) return u;        // the same as return Option.of(u);
     }
     return Option.empty();
 }
-Option<i32>: limit = 10;
+Option<Int32>: limit = 10;
 ```
 The conversion is one level deep: a `T` does not become an `Option<Option<T>>`.
 - It applies to assignments, arguments and returns, not to the operands of `==`: `grid.at(p) == '#'` is a compile error;
   write `grid.at(p).contains('#')`.
 - Among overloads, one that needs no conversion is preferred to one that does.
-- Type arguments are inferred first, then the conversion applies: for `orDefault(Option<T>: value)`, `orDefault(5)` infers `T` as `i32`.
+- Type arguments are inferred first, then the conversion applies: for `orDefault(Option<T>: value)`, `orDefault(5)` infers `T` as `Int32`.
 An `Option<T>` is unwrapped and handled exactly like a `Result<T, NoValueError>`.
 Everything in this file about `Result` applies to it, with `NoValueError` as the error:
 ```
@@ -128,10 +128,10 @@ An `Option` is true when it holds a value. Discarding an `Option` is allowed: un
 ## throws, throw and return
 `throws` is shorthand for a `Result` return type:
 ```
-function parse(text: s): i32 throws ParseError                 // : Result<i32, ParseError>
-function save(text: s) throws IOError                          // : Result<void, IOError>
-function load(text: path): i32 throws ParseError, IOError      // : Result<i32, ParseError | IOError>
-function anything(): i32 throws Error                          // : Result<i32, Error>
+function parse(Text: s): Int32 throws ParseError                 // : Result<Int32, ParseError>
+function save(Text: s) throws IOError                          // : Result<Void, IOError>
+function load(Text: path): Int32 throws ParseError, IOError      // : Result<Int32, ParseError | IOError>
+function anything(): Int32 throws Error                          // : Result<Int32, Error>
 ```
 The two forms are the same type and can be mixed freely.
 A generator is the exception: `throws E` on a `generate function` makes it give `Iterable<Result<T, E>>` (see functions.md),
@@ -139,13 +139,13 @@ and `throw` and `try` in its body end the sequence with that error.
 
 In a function that returns a `Result<T, E>` (written either way):
 - `return value;` returns `Result.ok(value)`
-- `return;` at the end of a `Result<void, E>` function returns `Result.ok()`
+- `return;` at the end of a `Result<Void, E>` function returns `Result.ok()`
 - `throw error;` returns `Result.err(error)`; the error must match `E`
 - `return` with a `Result` returns it as it is
 
 `throw` is only allowed in a function returning a `Result`, or a generator with `throws`.
 ```
-function parseDigit(text: c): i32 throws ParseError {
+function parseDigit(Text: c): Int32 throws ParseError {
     if (c.size() != 1) throw ParseError("expected one character");
     val d = "0123456789".indexOf(c) catch {
         throw ParseError("not a digit: {c}");
@@ -183,7 +183,7 @@ These rules hold everywhere:
 4. A typed handler that can never match (its type is not in `E`, or is fully handled before it) is a compile error.
 5. The alias is only in scope inside its handler.
 6. Where a value is needed, a handler must `yield` a value of type `T`, or leave the function with `return` or `throw`.
-   A handler on a `Result<void, E>` does not yield.
+   A handler on a `Result<Void, E>` does not yield.
 7. A handler may `throw` a different error. The enclosing function's error type must accept it.
 
 What happens to an error that no handler matches depends on the construct's **coverage**.
@@ -231,14 +231,14 @@ by `try`, `throw`, or an `assert` given an `Error`. Errors no handler matches ar
 This works on every kind of block:
 ```
 // a function body: errors handled here are not part of the function's error type
-function total(text: a, text: b): i32 {
+function total(Text: a, Text: b): Int32 {
     return try readNumber(a) + try readNumber(b);
 } catch (e) {
     return 0;
 }
 
 // a loop body: a handled error ends the current iteration; the loop goes on
-for (text: path : paths) {
+for (Text: path : paths) {
     try process(path);
 } catch (IOError: e) {
     System.output("skipped " + path);
@@ -286,7 +286,7 @@ val config = Json.read(Io.parse("config.json")) catch (ParseError: e) {
 val r = parseDigit(c);
 val n = r catch 0;
 
-// for a Result<void, E>, an empty handler ignores the error
+// for a Result<Void, E>, an empty handler ignores the error
 Io.parse("log.txt").write("hello") catch {};
 ```
 
@@ -294,13 +294,13 @@ Io.parse("log.txt").write("hello") catch {};
 `try` gives the value of a `Result`. If it holds an error, the enclosing function throws that error.
 Coverage: **partial**; errors no handler matches are thrown.
 ```
-function parseTwoDigits(text: s): i32 throws ParseError {
+function parseTwoDigits(Text: s): Int32 throws ParseError {
     val a = try parseDigit(s.substring(0, 1));
     val b = try parseDigit(s.substring(1, 2));
     return a * 10 + b;
 }
 
-function loadConfig(text: path): text throws IOError, ParseError {
+function loadConfig(Text: path): Text throws IOError, ParseError {
     val raw = try Io.parse(path).read() catch (NotFoundError: e) {
         yield "{{}}";
     };
@@ -333,7 +333,7 @@ val user = try Json.parse(source).as<User>();
 ## return
 `return` with a `Result` returns it as it is. Coverage: **partial**; errors no handler matches are returned.
 ```
-function loadConfig(text: path): Config throws IOError, ParseError {
+function loadConfig(Text: path): Config throws IOError, ParseError {
     return readConfig(path) catch (NotFoundError: e) {
         yield Config.defaults();
     };
@@ -373,7 +373,7 @@ val config = assert(loadConfig(path), StartupError("cannot load config"));
 Coverage: **optional**.
 ```
 if (parse(s) as n) {
-    // n is an i32
+    // n is an Int32
     System.output("parsed " + n);
 } else (e) {
     // e is a ParseError
@@ -395,9 +395,9 @@ if (load(path) as config) {
   In a chain they belong to the last `if`, and `else if` cannot follow a handler:
 ```
 if (s.parseInt() as i) {
-    // i is an i64
+    // i is an Int64
 } else if (s.parseFloat() as f) {
-    // f is an f64
+    // f is an Float64
 } else (e) {
     // e is the error from parseFloat
 }
@@ -441,7 +441,7 @@ In a `for (Type: x : container)` loop, both the container and its elements can b
 - `E` for the handlers is the union of both error types.
 ```
 // Io.parse(path).lines() is a Result<Stream<Result<text, IOError>>, IOError>
-for (text: line : Io.parse(path).lines()) {
+for (Text: line : Io.parse(path).lines()) {
     System.output(line);
 } else (NotFoundError: e) {
     System.output("no such file");
@@ -494,8 +494,8 @@ val size = switch (kind) {
 To handle a `Result` that a `switch` expression yields, wrap the switch in parentheses:
 ```
 val n = (switch (mode) {
-    case "strict": { yield parseStrict(s); }    // a Result<i32, ParseError>
-    default:       { yield parseLoose(s); }     // a Result<i32, ParseError>
+    case "strict": { yield parseStrict(s); }    // a Result<Int32, ParseError>
+    default:       { yield parseLoose(s); }     // a Result<Int32, ParseError>
 }) catch 0;
 ```
 Each case body is a block of its own and can have its own handlers:
@@ -506,7 +506,7 @@ Each case body is a block of its own and can have its own handlers:
 whether it ends normally, returns, throws, breaks or continues.
 Deferred code runs in reverse order of the `defer`s.
 ```
-function copy(text: source, text: target) throws IOError {
+function copy(Text: source, Text: target) throws IOError {
     val reader = try Io.parse(source).open();
     defer reader.close() catch {};
 
@@ -518,7 +518,7 @@ function copy(text: source, text: target) throws IOError {
 `use` declares a variable whose value is closed when the enclosing block is left, however it is left.
 The value's type must implement `Closeable` (see traits.md).
 ```
-function copy(text: source, text: target) throws IOError {
+function copy(Text: source, Text: target) throws IOError {
     use val reader = try Io.parse(source).open();
     use val writer = try Io.parse(target).openWriter();
     try writer.write(try reader.readText());
@@ -541,7 +541,7 @@ The error is still thrown afterwards; a `defer` cannot handle or replace it.
 - `defer (e) { }` runs for any error.
 - `defer { }` always runs.
 ```
-function save(text: path, text: data) throws IOError {
+function save(Text: path, Text: data) throws IOError {
     val tmp = path + ".tmp";
     defer (e) { Io.parse(tmp).delete() catch {}; }
     defer (NotFoundError: e) { System.output("missing directory for " + path); }
@@ -578,7 +578,7 @@ Error types can be generic parameters. A parameter used as an error type must be
 `Result<T, E>` and `throws E` accept a type parameter, so a function can pass on whatever
 errors the functions it is given can fail with:
 ```
-function <T, E extends Error> retry(i32: times, Function<Result<T, E>>: attempt): T throws E {
+function <T, E extends Error> retry(Int32: times, Function<Result<T, E>>: attempt): T throws E {
     for (val i = 1; i < times; i++) {
         if (attempt() as value) return value;
     }
@@ -596,7 +596,7 @@ and a function that `throws Never` can be called without `try` or `catch`.
 A value of type `T`, or a lambda returning one, is accepted where a `Result<T, Never>` is expected,
 so a generic function can be given something that cannot fail:
 ```
-val n = retry(3, () -> 42);    // E is Never: no try needed, n is an i32
+val n = retry(3, () -> 42);    // E is Never: no try needed, n is an Int32
 ```
 
 ### Type parameters in handlers
@@ -610,7 +610,7 @@ function <T, E extends Error> orElse(Function<Result<T, Error>>: attempt, T: fal
     // errors other than E are returned
 }
 
-val raw = try orElse<text, NotFoundError>(() -> Io.parse(path).read(), "{{}}");
+val raw = try orElse<Text, NotFoundError>(() -> Io.parse(path).read(), "{{}}");
 ```
 - The rules for handlers apply with `E`'s bound standing in for `E`: a handler `catch (E: e)` cannot match,
   and is a compile error, if `E`'s bound has no class in common with the errors being handled.
@@ -625,12 +625,12 @@ An enum that extends `Error` (or a class extending it) is an error type, and eac
 ```
 global enum DbError extends Error {
     TIMEOUT("the query timed out"), LOCKED("the table is locked"), GONE("the connection was lost");
-    DbError(text: reason) {        // not `message`: that would clash with Error's message()
+    DbError(Text: reason) {        // not `message`: that would clash with Error's message()
         super(reason);
     }
 }
 
-function query(text: sql): Rows throws DbError {
+function query(Text: sql): Rows throws DbError {
     if (!connected) throw DbError.GONE;
     ...
 }
@@ -662,7 +662,7 @@ A constructor can fail like a function. Calling it gives a `Result` of the new i
 global class Config {
     Json: values;
 
-    Config(text: path) throws IOError, ParseError {
+    Config(Text: path) throws IOError, ParseError {
         val raw = try Io.parse(path).read();
         values = try Json.parse(raw);
     }
@@ -698,26 +698,26 @@ global class Theme {
 A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,
 its return type is inferred as a `Result` of those errors.
 ```
-val parse = (text: s) -> try parseDigit(s) * 2;
-// Function<text, Result<i32, ParseError>>
+val parse = (Text: s) -> try parseDigit(s) * 2;
+// Function<text, Result<Int32, ParseError>>
 ```
 Handlers work in lambdas as everywhere else:
 - In an expression body, handlers belong to the expression, by the rules of that expression:
 ```
-val parse = (text: s) -> parseDigit(s) catch 0;                   // Function<text, i32>
-val parse = (text: s) -> try loadDigit(s) catch (NotFoundError: e) { yield 0; };
-// NotFoundError is handled; other errors make it a Function<text, Result<i32, IOError | ParseError>>
+val parse = (Text: s) -> parseDigit(s) catch 0;                   // Function<text, Int32>
+val parse = (Text: s) -> try loadDigit(s) catch (NotFoundError: e) { yield 0; };
+// NotFoundError is handled; other errors make it a Function<text, Result<Int32, IOError | ParseError>>
 ```
 - A block body is a block: its handlers come after the closing brace and must `return` or `throw`,
   like the handlers on a function body:
 ```
-val parse = (text: s) -> {
+val parse = (Text: s) -> {
     val d = try parseDigit(s);
     return d * 2;
 } catch (ParseError: e) {
     return -1;
 };
-// Function<text, i32>
+// Function<text, Int32>
 ```
 - A lambda whose `Function` type is given cannot throw errors that type does not allow;
   handle them in the lambda instead.

@@ -23,10 +23,10 @@ Constructors take no other visibility modifier.
 A constructor can fail with `throws`; calling it then gives a `Result` (see errors.md).
 ```
 class Point {
-    i32: x;
-    i32: y;
+    Int32: x;
+    Int32: y;
 
-    Point(i32: x, i32: y) {
+    Point(Int32: x, Int32: y) {
         this.x = x;
         this.y = y;
     }
@@ -43,11 +43,11 @@ Unlike fields, properties can be `global`, and each accessor can have its own vi
 With `get;` and `set;` and no bodies, the property stores its value itself.
 ```
 global class Account {
-    global text: owner { get; set; }                  // anyone can read and change it
-    global i64: balance { get; private set; }         // anyone can read it; only Account can change it
-    global text: id { get; } = Random.text(8);        // read-only, with an initial value
+    global Text: owner { get; set; }                  // anyone can read and change it
+    global Int64: balance { get; private set; }         // anyone can read it; only Account can change it
+    global Text: id { get; } = Random.text(8);        // read-only, with an initial value
 
-    Account(text: owner) {
+    Account(Text: owner) {
         this.owner = owner;
         this.balance = 0;
     }
@@ -65,10 +65,10 @@ Fields can always be changed by their class (except in enums, whose fields are r
 Without `global`, it is private, like a field:
 ```
 class Session {
-    text: token { get; }                      // private and read-only: a read-only field
-    global i64: created { get; } = System.millis();
+    Text: token { get; }                      // private and read-only: a read-only field
+    global Int64: created { get; } = System.millis();
 
-    Session(text: token) {
+    Session(Text: token) {
         this.token = token;                   // ok: in the constructor
     }
 
@@ -83,7 +83,7 @@ class Session {
 in either, `field` is the value stored by the property.
 ```
 global class Temperature {
-    global f64: celsius {
+    global Float64: celsius {
         get;
         set {
             assert(value >= -273.15, "below absolute zero");
@@ -91,7 +91,7 @@ global class Temperature {
         }
     } = 0.0;
 
-    global f64: fahrenheit {                  // computed: stores nothing, so it has no `field`
+    global Float64: fahrenheit {                  // computed: stores nothing, so it has no `field`
         get { return celsius * 9 / 5 + 32; }
         set { celsius = (value - 32) * 5 / 9; }
     }
@@ -101,38 +101,38 @@ global class Temperature {
 - Accessors cannot fail: a property's type cannot be a `Result`, and accessors cannot `throw`.
   Use a function for something that can fail.
 - An accessor's visibility can be `global`, `protected` or `private`, and cannot be wider than the property's.
-- Properties can be `static`: `global static i32: instances { get; private set; }`.
-- A trait can require a property: `i32: size { get; }` (see traits.md).
+- Properties can be `static`: `global static Int32: instances { get; private set; }`.
+- A trait can require a property: `Int32: size { get; }` (see traits.md).
 
 ## Inheritance
 A class can extend one other class. Classes are closed by default:
 only a class marked `open` or `abstract` can be extended.
 ```
 global open class Shape {
-    global text: name { get; }
+    global Text: name { get; }
 
-    Shape(text: name) {
+    Shape(Text: name) {
         this.name = name;
     }
 
-    global open function area(): f64 {
+    global open function area(): Float64 {
         return 0.0;
     }
 
-    global function describe(): text {
+    global function describe(): Text {
         return "{name} with area {area()}";
     }
 }
 
 global class Circle extends Shape {
-    f64: radius;
+    Float64: radius;
 
-    Circle(f64: radius) {
+    Circle(Float64: radius) {
         super("circle");
         this.radius = radius;
     }
 
-    global override function area(): f64 {
+    global override function area(): Float64 {
         return Math.PI * radius * radius;
     }
 }
@@ -166,15 +166,15 @@ An `abstract` class cannot be created directly, only extended.
 It can declare `abstract` functions and properties, which have no body and must be overridden in every class that is not abstract.
 ```
 global abstract class Animal {
-    global abstract function sound(): text;
+    global abstract function sound(): Text;
 
-    global function speak(): text {
+    global function speak(): Text {
         return "it says {sound()}";
     }
 }
 
 global class Dog extends Animal {
-    global override function sound(): text { return "woof"; }
+    global override function sound(): Text { return "woof"; }
 }
 
 Animal();       // compile error: Animal is abstract
@@ -189,10 +189,10 @@ Dog().speak();  // "it says woof"
 ## Data classes
 A `data class` declares its fields as parameters, and gets the rest written for it:
 ```
-global data class Point(i32: x, i32: y);
+global data class Point(Int32: x, Int32: y);
 
-global data class User(text: name, Option<text>: email) {
-    global function display(): text {
+global data class User(Text: name, Option<Text>: email) {
+    global function display(): Text {
         return email.map(e -> "{name} <{e}>") ?: name;
     }
 }
@@ -214,7 +214,7 @@ A data class gets:
 
 Rules:
 - Its fields cannot be changed. To change one, create a changed copy: `p.with(x: p.x + 1)`.
-- The parameters can have defaults: `data class Options(bool: verbose = false, i32: depth = 3);`
+- The parameters can have defaults: `data class Options(Bool: verbose = false, Int32: depth = 3);`
 - The body may add functions, properties without storage, consts, operators and `impl`s elsewhere, but no fields and no other constructor.
 - A data class is closed: it cannot be `open` or `abstract`, and cannot extend another class.
   It can be generic: `data class <T> Pair(T: first, T: second);`
@@ -232,7 +232,7 @@ global class <T> Box {
     }
 }
 
-Box<i32>: b = Box(5);
+Box<Int32>: b = Box(5);
 ```
 
 ### Bounds
@@ -246,15 +246,15 @@ class <T extends Shape> Canvas {
 }
 
 Canvas<Circle>: c = Canvas();   // ok if Circle extends Shape
-Canvas<text>: t = Canvas();     // compile error: text does not extend Shape
+Canvas<Text>: t = Canvas();     // compile error: text does not extend Shape
 ```
 A bound can also be a trait, and several bounds are joined with `&`: `<T extends Shape & ToText>` (see traits.md).
 A parameter without a bound accepts any type.
 
 ### Type arguments
 Type arguments are usually inferred. They can be given explicitly after the name:
-`Canvas<Circle>()`, `parse<i32>(s)`. A static function of a generic class takes the class's type arguments
-after the function's name: `List.empty<i64>()`.
+`Canvas<Circle>()`, `parse<Int32>(s)`. A static function of a generic class takes the class's type arguments
+after the function's name: `List.empty<Int64>()`.
 The first type arguments can be given and the rest inferred: `assertThrows<ParseError>(...)`.
 A `<` after a name is read as type arguments only when that name is a generic class or function;
 otherwise it is the less-than operator.
@@ -317,7 +317,7 @@ enum MyEnum {
 
 enum MyEnum2 {
     A(2), B(5), C(8), D(10);
-    MyEnum2(i32: value);
+    MyEnum2(Int32: value);
 }
 
 enum MyEnum3 {
@@ -327,7 +327,7 @@ enum MyEnum3 {
 
 enum MyEnum4 {
     A(2), B(5), C(8), D(2);
-    MyEnum4(i32: value);
+    MyEnum4(Int32: value);
 }
 ```
 
@@ -343,7 +343,7 @@ enum MyEnum5 extends MyEnum4 {
 enum MyEnum6 extends MyEnum4 {
     E("asd"), F("asd"), G("asd"), H("ASd");
 
-    MyEnum6(text: label)        // a new name: `value` is already a property, from MyEnum4
+    MyEnum6(Text: label)        // a new name: `value` is already a property, from MyEnum4
     {
         super(2);
     }
@@ -355,11 +355,11 @@ A value can declare its own fields, in parentheses with types. Each use of such 
 that carries its own data; the enum is then a choice between a fixed set of shapes, each with its own data.
 ```
 global enum Shape {
-    Circle(f64: radius),
-    Rect(f64: width, f64: height),
+    Circle(Float64: radius),
+    Rect(Float64: width, Float64: height),
     Empty;
 
-    global function area(): f64 {
+    global function area(): Float64 {
         return switch (this) {
             case Shape.Circle(val r): { yield Math.PI * r * r; }
             case Shape.Rect(val w, val h): { yield w * h; }
@@ -383,7 +383,7 @@ c.radius;        // 2.0: a value's fields are read-only global properties
 ### Enum.from
 `from(object)` returns the first value (in declaration order) that matches, and throws `NoMatchError` if none does:
 1. If the enum has constructor parameters: the first value whose first parameter equals the object.
-   A `RegEx` parameter matches a `text` object if the whole text matches the pattern.
+   A `RegEx` parameter matches a `Text` object if the whole text matches the pattern.
 2. Otherwise, or if nothing matched in 1: the value whose ordinal equals the object.
 3. Otherwise it throws `NoMatchError` (see errors.md).
 
@@ -416,7 +416,7 @@ A class, enum, trait or type alias can be declared inside a class. It is used th
 ```
 global class Crypto {
     global class Base64 {
-        global static function encode(u8[]: input): text { ... }
+        global static function encode(UInt8[]: input): Text { ... }
     }
 
     class Table { ... }          // private: only usable inside Crypto

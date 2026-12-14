@@ -13,8 +13,8 @@ Every variable has one type, fixed when it is declared.
 ```
 The type is given before the name, separated by `:`
 
-i32: value = 31;
-text: name;          // declared without a value
+Int32: value = 31;
+Text: name;          // declared without a value
 ```
 A variable declared without a value must be assigned before it is read; reading it earlier is a compile error.
 There is no `null` to fill it with: use `Option<T>` for a value that may be missing.
@@ -24,11 +24,11 @@ There is no `null` to fill it with: use `Option<T>` for a value that may be miss
 Variables declared with `val` take their type from their initial value.
 The type cannot change afterwards.
 
-val num = 31;        // an i32
+val num = 31;        // an Int32
 val txt = "abd";     // a text
 
 num = 1;             // ok
-num = "one";         // compile error: num is an i32
+num = "one";         // compile error: num is an Int32
 ```
 A `val` must be initialized.
 
@@ -52,7 +52,7 @@ A const's initializer is evaluated when the program is compiled, so it can only 
 - operators on those values, ternaries, and `switch` expressions
 - tuples and arrays of compile-time values; a const array cannot be changed (`ARR[0] = 1` is a compile error)
 - data class instances whose fields are compile-time values
-- calls to `pure` functions (including pure built-in functions, such as `Math` and `text` functions) with compile-time arguments,
+- calls to `pure` functions (including pure built-in functions, such as `Math` and `Text` functions) with compile-time arguments,
   and `RegEx(...)`
 ```
 const LIMIT = 10 * 1024;
@@ -68,7 +68,7 @@ const NAMES = List.of("a", "b");                 // compile error: a List can be
 - A panic while evaluating a const (an overflow, an `assert`, an index out of range) is a compile error.
 - A `Result` must be handled in the initializer, with `catch` or `assert`; `try` is a compile error.
 - For a value that needs the program to run (reading a file, the time, a `List`), use a `static` property instead (see classes.md):
-  `static List<text>: names { get; } = List.of("a", "b");`
+  `static List<Text>: names { get; } = List.of("a", "b");`
 
 ### static assert
 `static assert(condition, message)` checks a compile-time condition while compiling. It can be written in a class body
@@ -84,9 +84,9 @@ A variable can be used from its declaration to the end of the block it is declar
 Within one function, a name can only be declared once: a local variable, parameter, loop variable,
 pattern variable or lambda parameter cannot reuse the name of another one that is still in scope.
 ```
-function f(i32: x) {
+function f(Int32: x) {
     val x = 5;              // compile error: x is already a parameter
-    for (i32: i : 0..3) {
+    for (Int32: i : 0..3) {
         val i = 1;          // compile error: i is already the loop variable
     }
     val i = 2;              // ok: the loop's i is no longer in scope
@@ -95,7 +95,7 @@ function f(i32: x) {
 A local variable or parameter can have the same name as a field, property or const of the class.
 The local name then wins; use `this.name` for the member:
 ```
-Point(i32: x, i32: y) {
+Point(Int32: x, Int32: y) {
     this.x = x;
     this.y = y;
 }

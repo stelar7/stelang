@@ -26,7 +26,7 @@ a > b > c
 a >= b >= c
 a <= b <= c
 ```
-`<=>` cannot be chained, since its result is not a `bool`. `===` and `!==` cannot be chained either.
+`<=>` cannot be chained, since its result is not a `Bool`. `===` and `!==` cannot be chained either.
 
 ## Arithmetic
 
@@ -43,7 +43,7 @@ For arithmetic that should wrap around (two's complement), use the wrapping oper
 Float arithmetic never panics: it follows IEEE 754 (overflow gives infinity).
 
 ```
-+ Addition; with a text on either side, joins the two as text (see type.md)
++ Addition; with a Text on either side, joins the two as Text (see type.md)
 - Subtraction
 * Multiply
 / Divide (integer division truncates toward zero; integer division by 0 panics)
@@ -174,9 +174,9 @@ Operators are defined in a class body, with the following syntax. At least one p
 Operators have no visibility modifier: they can be used wherever their class is visible.
 ```
 global class Money {
-    global i64: cents { get; }
+    global Int64: cents { get; }
 
-    Money(i64: cents) { this.cents = cents; }
+    Money(Int64: cents) { this.cents = cents; }
 
     operator + (Money: left, Money: right): Money {
         return Money(left.cents + right.cents);
@@ -190,19 +190,19 @@ Overloadable: `+ - * / % & | ^ << >>` and unary `- !`. The wrapping operators ca
 They take the object first, then one or more indexes; `[]=` takes the new value last.
 ```
 global class Grid {
-    f64[]: cells;
-    global i32: width { get; }
+    Float64[]: cells;
+    global Int32: width { get; }
 
-    Grid(i32: width, i32: height) {
+    Grid(Int32: width, Int32: height) {
         this.width = width;
-        cells = f64.zeros(width * height);
+        cells = Float64.zeros(width * height);
     }
 
-    operator [] (Grid: grid, i32: x, i32: y): f64 {
+    operator [] (Grid: grid, Int32: x, Int32: y): Float64 {
         return grid.cells[y * grid.width + x];
     }
 
-    operator []= (Grid: grid, i32: x, i32: y, f64: value) {
+    operator []= (Grid: grid, Int32: x, Int32: y, Float64: value) {
         grid.cells[y * grid.width + x] = value;
     }
 }

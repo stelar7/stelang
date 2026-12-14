@@ -8,12 +8,12 @@ Several `///` lines in a row form one doc comment. The text is Markdown.
 /// A point on a 2D grid.
 global class Point {
     /// The horizontal position, from the left edge.
-    global i32: x { get; }
+    global Int32: x { get; }
 
     /// Returns the distance to `other`, in grid steps.
     ///
     /// - `other`: the point to measure to
-    global function distance(Point: other): i32 { ... }
+    global function distance(Point: other): Int32 { ... }
 }
 ```
 A `///` comment that is not followed by a declaration is a compile warning.
@@ -25,19 +25,19 @@ Some annotations take arguments in parentheses.
 ```
 /// Use `distance` instead.
 @deprecated("use distance")
-global function dist(Point: other): i32 { ... }
+global function dist(Point: other): Int32 { ... }
 ```
 
 The language has a fixed set of annotations; programs cannot define their own.
 
 | Annotation | On | Meaning |
 |------------|----|---------|
-| `@deprecated(text: reason)` | any declaration | using it gives a compile warning with the reason |
-| `@ignore(text: reason)` | `test` | the test is not run, and is reported as ignored |
-| `@timeout(i32: seconds)` | `test` | the test fails if it runs longer |
+| `@deprecated(Text: reason)` | any declaration | using it gives a compile warning with the reason |
+| `@ignore(Text: reason)` | `test` | the test is not run, and is reported as ignored |
+| `@timeout(Int32: seconds)` | `test` | the test fails if it runs longer |
 | `@inline` | function | asks the compiler to inline calls to it; a hint only |
-| `@allow(text: warning)` | any declaration | turns off a named compile warning inside it |
+| `@allow(Text: warning)` | any declaration | turns off a named compile warning inside it |
 | `@main` | function | marks the entry point, when a module has more than one `main` |
-| `@json(text: name)` | field, data class parameter | the member name used by derived `ToJson` and `FromJson` (see builtin.md) |
+| `@json(Text: name)` | field, data class parameter | the member name used by derived `ToJson` and `FromJson` (see builtin.md) |
 
 An annotation on a declaration it does not apply to is a compile error.

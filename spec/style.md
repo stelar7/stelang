@@ -14,14 +14,14 @@ Conventions for stelang code. The compiler does not enforce them; a formatter an
 | test names | a sentence | `test "parses an empty list" { }` |
 
 - Acronyms are written as words: `HttpError`, `parseJson`, not `HTTPError`.
-- Functions returning `bool` read as questions: `isEmpty()`, `hasNext()`, `contains(x)`.
+- Functions returning `Bool` read as questions: `isEmpty()`, `hasNext()`, `contains(x)`.
 - Error classes end in `Error`: `ConfigError`.
 
 ## Formatting
 - Indent with 4 spaces. Lines are at most 120 characters.
 - Opening braces go on the same line: `if (x) {`. `else`, `catch` and `then` go on the line of the closing brace: `} else {`.
 - Bodies of `if`, `for` and `while` use braces, except a single short statement on the same line: `if (done) return;`.
-- One space around binary operators, after commas, and after `:` in declarations: `i32: count = 0`.
+- One space around binary operators, after commas, and after `:` in declarations: `Int32: count = 0`.
   No space before `:` in a declaration, and none inside parentheses or brackets.
 - Named arguments: `connect(host, port: 8080)`.
 - Prefer `val` when the type is clear from the value; write the type when it is not.

@@ -10,7 +10,7 @@ Functions and consts can be declared directly in a module, outside any class:
 // text/stats.st7
 global const VOWELS = "aeiou";
 
-global pure function vowels(text: s): i64 {
+global pure function vowels(Text: s): Int64 {
     return s.chars().count(c -> VOWELS.contains("{c}"));
 }
 
@@ -33,7 +33,7 @@ An `impl` applies wherever both its trait and its type are visible (see traits.m
 Classes without `global` are private to their module, but visible to every class in it.
 ```
 // geometry/point.st7
-global data class Point(i32: x, i32: y);
+global data class Point(Int32: x, Int32: y);
 
 class PointCache {      // only usable inside geometry/point.st7
 }
