@@ -34,6 +34,7 @@ Error(text: message)
 .message(): text
 .cause(): Option<Error>
 .wrap(Error: cause): Self         // the same type as the error it is called on
+.suppressed(): Error[]            // errors from closing `use` values while this one was leaving (see errors.md)
 ```
 
 ## Result<T, E>
@@ -226,6 +227,22 @@ Random.f64s(): Stream<f64>
 Random.bools(): Stream<bool>
 ```
 
+## Read-only views
+`ReadList<out T>`, `ReadSet<out T>` and `ReadMap<K, out V>` are read-only views. A `List<T>` is a `ReadList<T>`,
+a `Set<T>` a `ReadSet<T>` and a `Map<K, V>` a `ReadMap<K, V>`; the views are also `Iterable`.
+```
+function total(ReadList<f64>: values): f64 { }      // promises not to change the list
+total(List.of(1.5, 2.5));                            // a List<f64> is a ReadList<f64>
+```
+- A view has every function of its collection that does not change it: `get`, `[]` reads and slices, `first`, `size`,
+  `contains`, `filter`, `map`, `asList` and so on. Functions that change it (`add`, `put`, `remove`, `[]=`, ...) are missing.
+- Views are covariant (`out`), so a `ReadList<Circle>` can be passed as a `ReadList<Shape>`.
+  Functions that only compare with a `T` (`contains`, `indexOf`, `hasValue`) are allowed despite `out`.
+- A view does not copy: whoever holds the `List` itself can still change it, and the view sees the change.
+  For a copy that cannot change, use `.asList()` and keep it private, or a data class.
+- A view is `Sendable` only if nothing can change the collection behind it; the compiler cannot know this, so views are not `Sendable`.
+  Send a copy instead.
+
 ## List<T>
 ```
 List.of(T...: values): List<T>
@@ -364,7 +381,35 @@ Json.empty(): Json                        // an empty object, {}
 
 .toText(): text
 .write(Path: file) throws IOError
+
+// deriving (see traits.md)
+Json.from(T: value): Json                 // T must implement ToJson
+.as<T>(): T throws ParseError             // T must implement FromJson
 ```
+```
+trait ToJson {
+    function toJson(): Json;
+}
+trait FromJson {
+    static function fromJson(Json: json): Self throws ParseError;
+}
+```
+Numbers, `bool`, `char` (as a one-character string), `text`, arrays, `List`, `Set` (as an array), `Map<text, V>` (as an object)
+and `Option` (empty as `null`) implement both, when their elements do.
+Both can be derived from a class's fields (see traits.md):
+```
+global data class User(text: name, i32: age, @json("e-mail") Option<text>: email);
+impl ToJson for User;
+impl FromJson for User;
+
+val u = try Json.parse("{\"name\": \"Ada\", \"age\": 36}").as<User>();   // email is empty
+Json.from(u).toText();     // {"name": "Ada", "age": 36, "e-mail": null}
+```
+- Each field is an object member with the field's name, or the name in `@json("...")`.
+- Reading: unknown members are ignored. A missing or `null` member gives an empty `Option` field, or the parameter's default;
+  otherwise it is a `ParseError` naming the member.
+- Enums are written as their value's name. A value with data is an object with a `"type"` member for its name, and a member per field.
+- A derived `FromJson` needs a constructor that takes every field (a data class has one).
 
 ## Io
 ```
@@ -375,6 +420,7 @@ Io.parse(text: path): Path
 .readBytes(): u8[] throws IOError
 .lines(): Stream<Result<text, IOError>> throws IOError
 .open(): Reader throws IOError
+.openWriter(): Writer throws IOError          // replaces the file
 .write(text: content) throws IOError          // replaces the file
 .write(u8[]: bytes) throws IOError            // raw bytes: 255 is written as the byte 11111111
 .delete() throws IOError
@@ -401,7 +447,15 @@ Io.parse(text: path): Path
 .readText(i32: bytes): text throws IOError    // reads that many bytes as UTF-8
 .readText(): text throws IOError              // the rest of the file
 .readLine(): text throws IOError              // without its line break; EndOfFileError at the end
-.close() throws IOError
+.close() throws IOError                       // Reader is Closeable<IOError>
+```
+
+### Writer
+```
+.write(text: content) throws IOError          // as UTF-8
+.write(u8[]: bytes) throws IOError
+.flush() throws IOError
+.close() throws IOError                       // Writer is Closeable<IOError>; flushes first
 ```
 
 ## Http

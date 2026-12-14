@@ -71,7 +71,7 @@ open | abstract | override | final override
                        inheritance (see classes.md)
 pure                   has no side effects (see below)
 async                  returns a Task (see concurrency.md)
-generate               produces a sequence of values (see Generators below); not with async
+generate               produces a sequence of values (see Generators below); with async, an async sequence
 ```
 ```
 class A {
@@ -147,7 +147,32 @@ generate function naturals(): u64 {
 - Inside a generator, `yield` in a `switch` expression or a handler that gives a value still gives that value.
   Anywhere else in the body, `yield` produces the next value of the sequence.
 - A generator that can fail (`throws E`) gives an `Iterable<Result<T, E>>`: an error is produced as the last value, and ends the sequence.
-- A generator cannot be `async`. `generate` comes after the other modifiers, and is a keyword only before `function`.
+- `generate` comes after the other modifiers, and is a keyword only before `function`.
+
+### Async generators
+An `async generate function` can `await` between values. Calling it gives an `AsyncIterable<T>` (see traits.md),
+which is read with `for await`, in an `async` function or `async test`:
+```
+async generate function pages(text: base): text throws HttpError, ParseError {
+    for (i32: n = 1; ; n++) {
+        val url = try Http.create("{base}?page={n}");
+        val body = (try await url.getAsync()).text();
+        if (body.size() == 0) return;          // no more pages
+        yield body;
+    }
+}
+
+async function printAll(text: base) {
+    for await (text: page : pages(base)) {     // each value is a Result; the loop unwraps it (see errors.md)
+        System.output(page);
+    } else (e) {
+        System.output("stopped: " + e.message());
+    }
+}
+```
+- The body runs only as values are asked for; each `for await` step waits for the next value.
+- `for await` works on any `AsyncIterable`. `Channel` is one too: `for await (T: x : channel)` waits without blocking the thread.
+- Leaving a `for await` early (with `break`, `return` or an error) stops the generator; its pending `defer`s and `use`s run.
 
 ## Lambdas
 A lambda is a function without a name, written with `->`.

@@ -130,6 +130,10 @@ hits.add(1);
 ```
 The value inside a `Mutex` can only be reached inside `lock`.
 
+## Async sequences
+An `async generate function` produces values with `await` between them, and `for await` reads them without blocking the thread
+(see functions.md). A `Channel` can be read the same way: `for await (T: x : channel)` waits for each value as a task, not a thread.
+
 ## Connecting the two
 `Task.spawn` runs a lambda on a thread from a shared pool and returns a `Task`, so async code can await parallel work.
 The lambda follows the same `Sendable` rules as `Thread.start`.

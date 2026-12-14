@@ -36,8 +36,8 @@ blockComment = "/*" , { anyChar } , "*/" ;
 Keywords:
 ```
 abstract as assert async await break case catch class const continue default defer do else
-enum extends false final for from function global if impl import is open operator override panic
-private protected pure return static super switch test then this throw throws trait true try val while yield
+enum extends extern false final for from function global if impl import is open operator override panic
+private protected pure return static super switch test then this throw throws trait true try unsafe val while yield
 ```
 Some words are keywords only in one place, and ordinary identifiers elsewhere (so `map.get(key)` works):
 - `get` and `set` inside a property's braces
@@ -45,6 +45,7 @@ Some words are keywords only in one place, and ordinary identifiers elsewhere (s
 - `in` and `out` before a type parameter's name
 - `data` before `class`, and `generate` before `function`
 - `type` and `distinct` at the start of a type alias
+- `use` at the start of a statement, before `val` or a type
 - `_` in a destructuring, `case` or `is` pattern, where it matches anything (it is never an identifier)
 
 Any word, keywords included, can be a **member name**: after `.` or `?.`, and as the name of a function or
@@ -88,13 +89,13 @@ implDecl     = "impl" , type , "for" , type ,
                ( "{" , { { annotation } , ( function | property ) } , "}" | ";" ) ;   (* ";" derives it *)
 
 member       = { annotation } , memberDecl ;
-memberDecl   = field | property | constDecl | constructor | function | operatorDecl
+memberDecl   = field | property | constDecl | constructor | function | operatorDecl | externDecl
              | [ "protected" ] , ( classDecl | enumDecl | traitDecl | aliasDecl ) ;   (* nested; private unless global or protected *)
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = [ "global" ] , "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
 constructor  = [ "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
-function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" | "generate" ] ,
+function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" ] , [ "generate" ] ,
                "function" , [ typeParams ] , memberName , parameters , returnType , ( block | ";" ) ;
                                                             (* ";" only for abstract functions *)
 property     = [ visibility ] , [ "static" ] , [ inheritance ] , type , ":" , memberName ,
@@ -102,11 +103,12 @@ property     = [ visibility ] , [ "static" ] , [ inheritance ] , type , ":" , me
 accessor     = [ "global" | "protected" | "private" ] , ( "get" | "set" ) , ( ";" | block ) ;
 visibility   = "global" | "protected" ;                     (* private when omitted *)
 inheritance  = "open" | "abstract" | "override" | "final" , "override" ;
+externDecl   = [ visibility ] , "extern" , text , "static" , "function" , memberName , parameters , returnType , ";" ;
 operatorDecl = "operator" , operatorSymbol , parameters , returnType , block ;
 operatorSymbol = "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "<<" | ">>" | "!" | "[]" | "[]=" ;
 
 parameters   = "(" , [ parameter , { "," , parameter } ] , ")" ;
-parameter    = type , [ "..." ] , ":" , identifier , [ "=" , expression ] ;   (* a default *)
+parameter    = { annotation } , type , [ "..." ] , ":" , identifier , [ "=" , expression ] ;   (* a default *)
 returnType   = [ ":" , type ] , [ throwsClause ] ;
 throwsClause = "throws" , type , { "," , type } ;
 
@@ -132,6 +134,8 @@ block        = "{" , { statement } , "}" , { catchHandler } ;
 
 statement    = block
              | varDecl , ";" | constDecl
+             | "use" , varDecl , ";"                       (* closed when the block ends *)
+             | "unsafe" , block
              | ifStatement | whileStatement | doWhileStatement | forStatement | switchStatement
              | "return" , [ expression ] , ";"
              | "throw" , expression , ";"
@@ -166,7 +170,7 @@ ifStatement  = "if" , "(" , condition , ")" , statement ,
 whileStatement = "while" , "(" , condition , ")" , statement , [ elseHandlers ] , [ "then" , block ] ;
 doWhileStatement = "do" , block , "while" , "(" , expression , ")" , [ "then" , block ] , [ ";" ] ;
 
-forStatement = "for" , "(" , forHeader , ")" , statement , [ elseHandlers ] , [ "then" , block ] ;
+forStatement = "for" , [ "await" ] , "(" , forHeader , ")" , statement , [ elseHandlers ] , [ "then" , block ] ;
 forHeader    = [ varDecl | assignment ] , ";" , [ condition ] , ";" , [ assignment | expression ]
              | forVariable , ":" , expression ;
 forVariable  = type , ":" , identifier

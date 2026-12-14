@@ -9,9 +9,10 @@
 | [functions.md](functions.md) | functions, default and named arguments, variable arguments, `global` / `static` / `pure`, generators, lambdas, `Function` types and references |
 | [classes.md](classes.md) | classes, constructors, properties, inheritance, data classes, generics, bounds and variance, enums, enums with data, nested classes |
 | [traits.md](traits.md) | traits, `impl`, deriving, extending existing types, built-in traits |
-| [errors.md](errors.md) | `Result`, `Option`, `throws`, handlers, `try`, `catch`, `defer`, `assert`, panics |
+| [errors.md](errors.md) | `Result`, `Option`, `throws`, handlers, `try`, `catch`, `defer`, `use`, `assert`, panics |
 | [modules.md](modules.md) | modules, exports and imports |
-| [concurrency.md](concurrency.md) | garbage collection, async/await, threads, channels |
+| [concurrency.md](concurrency.md) | garbage collection, async/await, async generators, threads, channels |
+| [ffi.md](ffi.md) | `extern` functions, `unsafe`, pointers and native memory |
 | [testing.md](testing.md) | `test` blocks |
 | [docs.md](docs.md) | doc comments and annotations |
 | [project.md](project.md) | the project file, dependencies and versions |

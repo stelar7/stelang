@@ -490,6 +490,25 @@ function copy(text: source, text: target) throws IOError {
 }
 ```
 
+## use
+`use` declares a variable whose value is closed when the enclosing block is left, however it is left.
+The value's type must implement `Closeable` (see traits.md).
+```
+function copy(text: source, text: target) throws IOError {
+    use val reader = try Io.parse(source).open();
+    use val writer = try Io.parse(target).openWriter();
+    try writer.write(try reader.readText());
+}   // writer is closed, then reader
+```
+- `use` values are closed in reverse order, together with `defer`s: everything runs in the reverse order it was declared.
+- A `use` variable cannot be assigned again.
+- If the value is a `Result` or `Option`, unwrap it first (`try`, `assert`, `catch`): only a successfully opened value is closed.
+- Unlike deferred code, `close()` may fail. Its error leaves the block like any other error: coverage is **partial**,
+  so it must be handled by the block's handlers or accepted by the enclosing function's error type.
+- If the block is already being left with an error, a close error does not replace it:
+  it is added to that error's `suppressed()` list, and the original error is passed on.
+- If several closes fail while the block ends normally, the first is passed on and the others are added to its `suppressed()`.
+
 ### Deferring on error
 A handler on a `defer` is a filter: the `defer` then runs only when the block is left by throwing a matching error.
 Unlike other handlers they do not form a chain: each `defer` is independent, and every matching one runs, in reverse order.

@@ -59,7 +59,7 @@ impl Hashable for Point;            // combines the fields' hashes
 impl ToText for Point;              // "Point(x: 1, y: 2)"
 impl Comparable<Point> for Point;   // compares field by field, in declaration order
 ```
-- Only `Equatable`, `Hashable`, `ToText` and `Comparable` can be derived.
+- Only `Equatable`, `Hashable`, `ToText`, `Comparable`, `ToJson` and `FromJson` can be derived (see builtin.md for Json).
 - Every field must implement the trait; otherwise it is a compile error.
 - Fields of a subclass's parents come first. A class that extends another derives only if the parent implements the trait too.
 - A derived `impl` follows the usual rules: it is written in the module of the type, or of the trait.
@@ -250,6 +250,28 @@ To use the trait's version instead, call it through the trait: `Iterable.map(set
 even where `Set.map` would need a `Hashable` result.
 
 Arrays, `text` (as `char`s), `List`, `Set`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
+
+### AsyncIterable
+```
+trait <out T> AsyncIterable {
+    function iterator(): AsyncIterator<T>;
+}
+
+trait <out T> AsyncIterator {
+    async function next(): Option<T>;
+}
+```
+Anything `AsyncIterable` can be used in a `for await (T: x : source)` loop (see functions.md).
+Async generators and `Channel` implement it already.
+
+### Closeable
+```
+trait <out E extends Error> Closeable {
+    function close(): Result<void, E>;
+}
+```
+Used by `use` declarations (see errors.md). `Reader` implements `Closeable<IOError>`;
+a type whose close cannot fail implements `Closeable<Never>`.
 
 ### Numeric
 ```
