@@ -371,17 +371,53 @@ defer {
 }
 ```
 
+## assert
+`assert` checks something that must hold. By default a failed `assert` panics.
+
+### Asserting a condition
+```
+assert(x > 0);                                  // panics with "assertion failed"
+assert(x > 0, "x must be positive");            // panics with the message
+assert(x > 0, ArgumentError("x must be positive"));   // throws the error instead
+```
+When the second argument is an `Error`, a failed `assert` throws it instead of panicking.
+The enclosing function's error type must accept it.
+
+### Asserting a Result
+`assert` on a `Result` gives its value. If it holds an error, the program panics with that error's message.
+```
+val config = assert loadConfig(path);
+```
+Typed handlers can recover from some errors first, like with `try`;
+any error they do not match panics:
+```
+val config = assert loadConfig(path) catch (NotFoundError: e) {
+    yield defaultConfig();
+};
+// a missing file gives the default; any other error panics
+```
+- Only typed handlers are allowed: an untyped handler would handle every error, so use `catch` without `assert`.
+- The handlers follow the rules of `catch` handlers, except that they do not need to cover `E`.
+- `assert` applies to the whole `catch` expression, like `try`.
+
+The second argument works for a `Result` too.
+A text replaces the panic message; an `Error` is thrown instead, with the original error as its cause:
+```
+val config = assert(loadConfig(path), "cannot start without a config");
+val config = assert(loadConfig(path), StartupError("cannot load config"));
+```
+
 ## Panics
 A panic prints its message and a stack trace, and ends the program with a non-zero exit code.
 ```
 panic("unreachable");
-assert(x > 0, "x must be positive");   // panics if the condition is false
+assert(x > 0, "x must be positive");   // panics if the condition is false (see assert above)
 ```
 Built-in operations panic on:
 - array index out of range
 - integer division or remainder by 0
 - accessing a member of `null`
-- a failed `assert`
+- a failed `assert`, unless it was given an `Error` to throw
 
 If the program's entry function throws an error, the error's message is printed
 and the program ends with exit code 1.
