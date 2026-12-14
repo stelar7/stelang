@@ -88,6 +88,8 @@ Option.empty(): Option<T>
 .toTitleCase(): text
 .toBytes(): u8[]                              // UTF-8
 text.fromBytes(u8[]: bytes): text throws ParseError
+.padLeft(i32: length, text: fill): text      // "7".padLeft(3, "0") is "007"
+.padRight(i32: length, text: fill): text
 .parseInt(): i64 throws ParseError
 .parseFloat(): f64 throws ParseError
 ```
@@ -120,7 +122,12 @@ F(x): F                        // conversion
 .isInfinite(): bool
 .isNaN(): bool
 .toHex(): text
+.format(i32: decimals): text   // rounded to that many decimals: 3.14159.format(2) is "3.14"
+.formatScientific(i32: decimals): text    // 1234.5.formatScientific(2) is "1.23e3"
+F.zeros(i32: count): F[]       // an array of count zeros
 ```
+Converting a float to text with `ToText` (in interpolation or `+`) gives the shortest text that reads back as the same value:
+`0.1` gives `"0.1"`, and `1.0` gives `"1.0"`.
 
 ## Class instances
 ```
@@ -143,6 +150,19 @@ System.input(): Option<text>              // the next line of standard input; em
 System.millis(): i64                      // milliseconds since the epoch
 System.exit(i32: code)                    // ends the program
 System.args(): text[]                     // the program's arguments
+System.env(text: name): Option<text>      // an environment variable
+System.envAll(): Map<text, text>          // every environment variable
+```
+
+## Process
+```
+Process.run(text: command, text...: args): ProcessResult throws IOError    // runs it and waits for it to end
+Process.runAsync(text: command, text...: args): Task<Result<ProcessResult, IOError>>
+
+// ProcessResult
+.code(): i32                              // the exit code
+.output(): text                           // what it wrote to standard output
+.errorOutput(): text                      // what it wrote to standard error
 ```
 
 ## Math
@@ -344,6 +364,12 @@ IO.parse(text: path): Path
 .parent(): Option<Path>
 .resolve(text: child): Path
 .filename(): text
+.extension(): Option<text>                    // "txt" for "notes.txt"
+
+.isDirectory(): bool
+.list(): List<Path> throws IOError            // the entries of a directory
+.walk(): Stream<Path> throws IOError          // every file and directory below this one
+.createDirectory() throws IOError             // and any missing parents
 ```
 
 ### Reader

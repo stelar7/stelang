@@ -21,6 +21,7 @@ interpolation = "{" , expression , "}" ;                    (* "{{" and "}}" are
 escape       = "\" , ( "n" | "t" | "r" | "\" | '"' | "0" | "u{" , hexDigit , { hexDigit } , "}" ) ;
 
 lineComment  = "//" , { anyChar } , newline ;
+docComment   = "///" , { anyChar } , newline ;                (* attached to the next declaration *)
 blockComment = "/*" , { anyChar } , "*/" ;
 ```
 
@@ -43,7 +44,8 @@ module       = { import } , { declaration } ;
 import       = "import" , ( "*" | importName , { "," , importName } ) , "from" , text , ";" ;
 importName   = identifier , [ "as" , identifier ] ;
 
-declaration  = classDecl | enumDecl | traitDecl | implDecl | testDecl ;
+declaration  = { annotation } , ( classDecl | enumDecl | traitDecl | implDecl | testDecl ) ;
+annotation   = "@" , identifier , [ "(" , [ arguments ] , ")" ] ;
 testDecl     = [ "async" ] , "test" , text , block ;
 ```
 
@@ -58,15 +60,16 @@ enumDecl     = [ "global" ] , "enum" , identifier , [ "extends" , type ] ,
 enumValue    = identifier , [ "(" , [ arguments ] , ")" ]   (* arguments for the enum's constructor *)
              | identifier , parameters ;                      (* a value with its own fields *)
 
-traitDecl    = [ "global" ] , "trait" , [ typeParams ] , identifier ,
+traitDecl    = [ "global" ] , "trait" , [ typeParams ] , identifier , [ "extends" , type , { "," , type } ] ,
                "{" , { traitFunction } , "}" ;
-traitFunction = "function" , [ typeParams ] , identifier , parameters , returnType ,
+traitFunction = [ "static" ] , "function" , [ typeParams ] , identifier , parameters , returnType ,
                ( ";" | block )
              | property ;
 
 implDecl     = "impl" , type , "for" , type , "{" , { function | property } , "}" ;
 
-member       = field | property | constDecl | constructor | function | operatorDecl
+member       = { annotation } , memberDecl ;
+memberDecl   = field | property | constDecl | constructor | function | operatorDecl
              | [ visibility ] , ( classDecl | enumDecl | traitDecl ) ;   (* nested *)
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
@@ -81,7 +84,7 @@ accessor     = [ "global" | "protected" | "private" ] , ( "get" | "set" ) , ( ";
 visibility   = "global" | "protected" ;                     (* private when omitted *)
 inheritance  = "open" | "abstract" | "override" | "final" , "override" ;
 operatorDecl = "operator" , operatorSymbol , parameters , returnType , block ;
-operatorSymbol = "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "<<" | ">>" | "!" ;
+operatorSymbol = "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "<<" | ">>" | "!" | "[]" | "[]=" ;
 
 parameters   = "(" , [ parameter , { "," , parameter } ] , ")" ;
 parameter    = type , [ "..." ] , ":" , identifier ;
@@ -115,7 +118,8 @@ statement    = block
              | "return" , [ expression ] , ";"
              | "throw" , expression , ";"
              | "yield" , expression , ";"
-             | "break" , ";" | "continue" , ";"
+             | "break" , [ identifier ] , ";" | "continue" , [ identifier ] , ";"
+             | identifier , ":" , ( whileStatement | doWhileStatement | forStatement )   (* a label *)
              | "defer" , [ deferFilter ] , ( block | expression , ";" )
              | "panic" , "(" , expression , ")" , ";"
              | assignment , ";"
@@ -206,7 +210,7 @@ unary        = ( "+" | "-" | "!" | "++" | "--" | "try" | "assert" | "await" ) , 
 postfix      = primary , { ( "." | "?." ) , identifier , [ typeArgs ]
                          | "." , decimal                    (* a tuple element: t.0 *)
                          | "(" , [ arguments ] , ")"
-                         | "[" , expression , "]"
+                         | "[" , expression , { "," , expression } , "]"
                          | "++" | "--" } ;
 arguments    = argument , { "," , argument } ;
 argument     = expression , [ "..." ] ;
@@ -241,7 +245,8 @@ These are resolved by the rules below, not by the grammar alone.
    A bare name is read as a type if it names a type, and as a value to compare with otherwise; it never binds a variable.
    `Name(...)` is an enum value pattern if `Name` is an enum value with data, and a value (a call) otherwise.
    In `case p if cond:`, the `if` starts a guard.
-8. **Declarations.** A statement that starts with `type :` is a declaration. Since no expression can be followed by `:`
+8. **Labels and declarations.** `name :` followed by `for`, `while` or `do` is a label.
+   Otherwise, a statement that starts with `type :` is a declaration. Since no expression can be followed by `:`
    at the start of a statement, this needs no lookahead beyond the type.
 9. **Text interpolation.** Inside a text literal, `{` starts an expression that ends at the matching `}`.
    The lexer tracks nesting, so `"{map.get("a") catch 0}"` is one literal.

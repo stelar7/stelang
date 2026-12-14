@@ -182,5 +182,36 @@ global class Money {
 }
 ```
 Overloadable: `+ - * / % & | ^ << >>` and unary `- !`. The wrapping operators cannot be overloaded.
+
+### Index operators
+`operator []` defines reading with `x[...]`, and `operator []=` defines writing with `x[...] = value`.
+They take the object first, then one or more indexes; `[]=` takes the new value last.
+```
+global class Grid {
+    f64[]: cells;
+    global i32: width { get; }
+
+    Grid(i32: width, i32: height) {
+        this.width = width;
+        cells = f64.zeros(width * height);
+    }
+
+    operator [] (Grid: grid, i32: x, i32: y): f64 {
+        return grid.cells[y * grid.width + x];
+    }
+
+    operator []= (Grid: grid, i32: x, i32: y, f64: value) {
+        grid.cells[y * grid.width + x] = value;
+    }
+}
+
+val g = Grid(3, 3);
+g[1, 2] = 5.0;
+g[1, 2] += 1.0;      // reads with [], then writes with []=
+g[1, 2];             // 6.0
+```
+- A class can define several index operators with different index types.
+- An index operator cannot fail; to report a missing index, return an `Option` from a function such as `get`.
+- A class with `[]` but no `[]=` is read-only through indexes.
 Compound assignments use the matching binary operator; they cannot be overloaded separately.
 Comparison and equality operators come from the `Comparable` and `Equatable` traits instead (see traits.md).

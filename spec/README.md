@@ -5,7 +5,7 @@
 | [type.md](type.md) | primitive types, text and interpolation, numbers and conversions, truthiness, equality, tuples, arrays |
 | [variables.md](variables.md) | typed, `val` and `const` declarations |
 | [operators.md](operators.md) | operators, precedence, compound assignment, ternary, operator overloading |
-| [control.md](control.md) | `if`, loops, `then`, `switch`, patterns |
+| [control.md](control.md) | `if`, loops, labels, `then`, `switch`, patterns |
 | [functions.md](functions.md) | functions, variable arguments, `global` / `static` / `pure`, lambdas, `Function` types |
 | [classes.md](classes.md) | classes, constructors, properties, inheritance, generics, bounds and variance, enums, enums with data, nested classes |
 | [traits.md](traits.md) | traits, `impl`, built-in traits |
@@ -13,6 +13,7 @@
 | [modules.md](modules.md) | modules, exports and imports |
 | [concurrency.md](concurrency.md) | garbage collection, async/await, threads, channels |
 | [testing.md](testing.md) | `test` blocks |
+| [docs.md](docs.md) | doc comments and annotations |
 | [builtin.md](builtin.md) | the default library |
 | [grammar.md](grammar.md) | the grammar in EBNF |
 
@@ -21,7 +22,7 @@ A program is compiled from one module, its entry module, and the modules it impo
 Source files end in `.st7`.
 
 The program starts at a `static function main` in a class of the entry module.
-There must be exactly one. It takes no parameters (use `System.args()` for the command line), and has one of these forms:
+There must be exactly one, or one marked `@main` (see docs.md). It takes no parameters (use `System.args()` for the command line), and has one of these forms:
 ```
 static function main()                     // exits with code 0
 static function main(): i32                // exits with the returned code

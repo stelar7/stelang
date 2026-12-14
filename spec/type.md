@@ -22,7 +22,10 @@ There is no `null`. A value that may be missing is an `Option<T>`.
 
 /* block
    comment */
+
+/// doc comment
 ```
+Doc comments and annotations are described in docs.md.
 
 ## text
 ```
