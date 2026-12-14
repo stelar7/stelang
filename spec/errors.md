@@ -104,8 +104,13 @@ function parseDigit(text: c): i32 throws ParseError {
 # Handling errors
 
 ## Handlers
-Every construct that unwraps a `Result` handles its error with the same kind of handler.
-Handlers are written with `catch` after an expression, and with `else` after a statement's body:
+Handlers can be written anywhere an error can occur:
+- after any expression that gives a `Result`, with `catch`
+- after any construct that unwraps a `Result` (a condition, a `switch` subject, a loop container), with `else`
+- after any block, with `catch`, for errors thrown out of the block (see [Blocks](#blocks))
+
+So `catch` always handles errors coming from what it follows, and `else (...)` handles the error of
+a construct's own condition or subject. A construct added to the language later takes handlers the same way.
 
 | Handler                                       | Matches                                              |
 |-----------------------------------------------|------------------------------------------------------|
@@ -116,28 +121,82 @@ Handlers are written with `catch` after an expression, and with `else` after a s
 
 The last three are **untyped** handlers.
 
-These rules hold for every construct:
+These rules hold everywhere:
 1. Handlers are tested in order and only the first matching one runs.
 2. An untyped handler's alias has the type `E`, narrowed to the types not handled before it
    (a union if more than one is left).
 3. Nothing can follow an untyped handler.
 4. A typed handler that can never match (its type is not in `E`, or is fully handled before it) is a compile error.
 5. The alias is only in scope inside its handler.
-6. In an expression, a handler must `yield` a value of type `T`, or leave the function with `return` or `throw`.
+6. Where a value is needed, a handler must `yield` a value of type `T`, or leave the function with `return` or `throw`.
    A handler on a `Result<void, E>` does not yield.
 7. A handler may `throw` a different error. The enclosing function's error type must accept it.
 
-What happens to an error that no handler matches depends on the construct's **coverage**:
+What happens to an error that no handler matches depends on the construct's **coverage**.
+The default follows from what the construct does with the `Result`:
 
-| Coverage  | An error no handler matches                                     | Untyped handlers | Constructs |
-|-----------|-----------------------------------------------------------------|------------------|------------|
-| Full      | not possible: the handlers must cover every type in `E`         | allowed          | `catch`, ternary, `switch` expression, `Result`s inside `defer` |
-| Optional  | with no handlers the error is skipped; with any, they must cover every type in `E` | allowed | `if`, `while`, `for`, `switch` statement |
-| Partial   | is passed on: thrown, returned, or panicked                     | not allowed (it would make the construct a `catch`) | `try`, `return`, `assert` |
+| Coverage  | Default for                              | An error no handler matches                                     | Untyped handlers |
+|-----------|------------------------------------------|-----------------------------------------------------------------|------------------|
+| Full      | constructs that must give a value        | not possible: the handlers must cover every type in `E`         | allowed          |
+| Optional  | statements that test or unwrap a `Result`| with no handlers the error is skipped; with any, they must cover every type in `E` | allowed |
+| Partial   | constructs that pass errors on           | is passed on: thrown, returned, or panicked                     | not allowed, except on blocks |
 
-For `try` and `return`, the enclosing function's error type must accept every error type not handled.
+| Construct                                    | Coverage |
+|----------------------------------------------|----------|
+| `catch`, ternary, `switch` expression, `Result`s inside `defer` | full |
+| `if`, `while`, `for`, `switch` statement     | optional |
+| `try`, `return`, `assert`                    | partial  |
+| blocks                                       | partial  |
+
+For partial coverage, an error that is passed on by being thrown must be accepted by the enclosing function's error type.
 
 `defer` handlers are filters, not a chain; see [defer](#defer).
+
+## Blocks
+Any block can be followed by `catch` handlers. They handle errors that would otherwise be thrown out of the block
+by `try`, `throw`, or an `assert` given an `Error`. Errors no handler matches are thrown on, as before.
+```
+{
+    val a = try readNumber(first);
+    val b = try readNumber(second);
+    total = a + b;
+} catch (ParseError: e) {
+    System.output("not a number: " + e.message());
+}
+// IOErrors from readNumber are still thrown from the function
+```
+- After a handler runs, execution continues after the block (and its handlers).
+- Untyped handlers are allowed: they handle every error thrown in the block.
+- Errors handled by a block do not need to be in the enclosing function's error type.
+- A block's handlers come right after the block, before anything that follows it (`else`, `then`, another `catch`).
+
+This works on every kind of block:
+```
+// a function body: errors handled here are not part of the function's error type
+function total(text: a, text: b): i32 {
+    return try readNumber(a) + try readNumber(b);
+} catch (e) {
+    return 0;
+}
+
+// a loop body: a handled error ends the current iteration; the loop goes on
+for (text: path : paths) {
+    try process(path);
+} catch (IOError: e) {
+    System.output("skipped " + path);
+}
+
+// the body of an if, alongside handlers for its condition
+if (load(path) as config) {
+    try apply(config);
+} catch (ApplyError: e) {        // errors from apply, inside the body
+    rollback();
+} else (e) {                     // errors from load, in the condition
+    useDefaults();
+}
+```
+In a function body, a handler on a function with a return value must `return` or `throw`.
+In a loop body, a handler can also `break` or `continue`.
 
 ## catch
 `catch` gives the value of a `Result`, or a handler's value when it holds an error.
@@ -395,13 +454,22 @@ function save(text: path, text: data) throws IOError {
 ```
 
 ### Errors inside deferred code
-Deferred code cannot `return`, `throw`, use `try`, or use `assert` with an `Error` to throw,
-since it runs while the block is already being left.
-Every `Result` in deferred code must be handled with `catch`. Coverage: **full**.
+Deferred code cannot `return`, since it runs while the block is already being left.
+No error can leave deferred code: every `Result` in it must be handled with `catch` (coverage: **full**),
+and `try`, `throw` or an `assert` given an `Error` are only allowed inside a block in the deferred code
+whose handlers cover them.
 ```
 defer reader.close() catch (IOError: e) {
     System.output("could not close: " + e.message());
 };
+```
+```
+defer {
+    try reader.close();
+    try writer.close();
+} catch (e) {
+    System.output("could not close: " + e.message());
+}
 ```
 
 # Panics
