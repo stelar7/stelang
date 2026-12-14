@@ -6,8 +6,8 @@
 | [variables.md](variables.md) | typed, `val` and `const` declarations |
 | [operators.md](operators.md) | operators, precedence, compound assignment, ternary, operator overloading |
 | [control.md](control.md) | `if`, loops, `then`, `switch` |
-| [functions.md](functions.md) | functions, variable arguments, visibility, lambdas, `Function` types |
-| [classes.md](classes.md) | classes, constructors, generics and bounds, enums |
+| [functions.md](functions.md) | functions, variable arguments, `global` / `static` / `pure`, lambdas, `Function` types |
+| [classes.md](classes.md) | classes, constructors, properties, generics and bounds, enums |
 | [traits.md](traits.md) | traits, `impl`, built-in traits |
 | [errors.md](errors.md) | `Result`, `Option`, `throws`, handlers, `try`, `catch`, `defer`, `assert`, panics |
 | [modules.md](modules.md) | modules, exports and imports |
