@@ -21,7 +21,7 @@ class PointCache {      // only usable inside geometry/point.st7
 }
 ```
 Members of an imported class still follow the function rules in functions.md:
-only `global` and `pure` functions can be called from outside the class.
+only `global` functions and properties can be used from outside the class.
 
 ## Imports
 Imports come first in a file, before any class. An import names one or more classes, or `*`.

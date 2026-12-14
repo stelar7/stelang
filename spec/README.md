@@ -18,13 +18,13 @@
 A program is compiled from one module, its entry module, and the modules it imports.
 Source files end in `.st7`.
 
-The program starts at a `pure function main` in a class of the entry module.
+The program starts at a `static function main` in a class of the entry module.
 There must be exactly one. It takes no parameters (use `System.args()` for the command line), and has one of these forms:
 ```
-pure function main()                       // exits with code 0
-pure function main(): i32                  // exits with the returned code
-pure function main() throws E              // an error is printed, and the program exits with code 1
-pure function main(): i32 throws E
+static function main()                     // exits with code 0
+static function main(): i32                // exits with the returned code
+static function main() throws E            // an error is printed, and the program exits with code 1
+static function main(): i32 throws E
 ```
 A panic prints its message and a stack trace, and exits with a non-zero code (see errors.md).
 
@@ -35,7 +35,7 @@ Counts the words in the files given on the command line.
 import WordCounter, WordTally from "./counter";
 
 class WordCount {
-    pure function main(): i32 {
+    static function main(): i32 {
         val files = System.args();
         if (files.size() == 0) {
             System.error("usage: wordcount <file>...");
@@ -52,7 +52,7 @@ class WordCount {
         }
 
         for (WordTally: entry : counter.top(10)) {
-            System.output("{entry.getCount()}\t{entry.getWord()}");
+            System.output("{entry.count}\t{entry.word}");
         }
         return 0;
     }
@@ -79,21 +79,18 @@ global class WordCounter {
     global function top(i32: n): List<WordTally> {
         return counts.keys()
             .map(word -> WordTally(word, counts.getOr(word, 0)))
-            .sort((a, b) -> b.getCount() <=> a.getCount())
+            .sort((a, b) -> b.count <=> a.count)
             .sublist(0, Math.min(n, counts.size()));
     }
 }
 
 global class WordTally {
-    text: word;
-    i32: count;
+    global text: word { get; }
+    global i32: count { get; }
 
     WordTally(text: word, i32: count) {
         this.word = word;
         this.count = count;
     }
-
-    global function getWord(): text { return word; }
-    global function getCount(): i32 { return count; }
 }
 ```

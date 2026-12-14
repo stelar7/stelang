@@ -15,6 +15,7 @@ global trait Shape {
 }
 ```
 - Functions in a trait are `global`: anyone who can see the trait can call them.
+- A trait can also require properties, written without bodies: `global f64: radius { get; }`.
 - A function without a body is required; one with a body is a default.
 - Traits can have generic parameters, like classes: `trait <T> Container { ... }`.
 

@@ -39,45 +39,62 @@ sum(0, arr...);   // 6
 - Only the last parameter can be variable, and there can be at most one.
 - An array argument without `...` is passed as one argument, so it only matches if the element type is itself an array.
 
-## Visibility
-
+## Modifiers
+A function can have these modifiers, in this order:
 ```
-private (default)  callable only from inside the class it is declared in
-global             also callable from other classes
-pure               global, and has no access to the class's members (fields, consts or functions)
+global    callable from other classes; without it a function is private to its class
+static    belongs to the class, not an instance: called on the class name, and has no `this`
+pure      has no side effects (see below)
 ```
-
-A `global` function is called on an instance (`a.f()`).
-It may also be called on the class name (`A.f()`) if it uses no instance fields,
-only `const` members, other such functions and its parameters.
-
-A `pure` function is always called on the class name.
-
 ```
 class A {
     const five = 5;
+    i32: count;
 
-    function add(i32: a, i32: b): i32 {
+    function add(i32: a, i32: b): i32 {          // private
         return a + b;
     }
 
-    global function add2ToFive(i32: a): i32 {
-        return five + a;
+    global function addToCount(i32: a): i32 {    // called on an instance
+        return count + a;
     }
 
-    pure function add3(i32: a): i32 {
+    global static function add2ToFive(i32: a): i32 {
+        return five + a;                         // consts belong to the class, so static functions can use them
+    }
+
+    global static pure function add3(i32: a): i32 {
         return a + 3;
     }
 }
 
 class B {
     function test() {
-        A.add2ToFive(2);  // 7
-        A.add3(2);        // 5
-        A.add(1, 2);      // compile error: add is private
+        A.add2ToFive(2);       // 7
+        A.add3(2);             // 5
+        A().addToCount(1);     // 1
+        A.add(1, 2);           // compile error: add is private
+        A.addToCount(1);       // compile error: addToCount needs an instance
     }
 }
 ```
+
+### pure
+A `pure` function gives the same result for the same arguments and changes nothing outside itself. It cannot:
+- assign fields (of any object), or variables captured from outside
+- call functions that are not `pure`, including built-in functions that do input or output,
+  use randomness or time, or change the object they are called on (such as `List.add`)
+- call a `Function` value, unless its type is marked pure: `pure Function<i32, i32>`
+
+It can create objects and change them before returning them, use local variables, `throw` and `panic`.
+A pure instance function can read the fields of `this`, but not change them.
+The compiler checks these rules.
+
+A lambda is pure if its body follows the same rules; it can then be passed as a `pure Function`.
+
+## Fields and names
+A class's fields, properties, consts and functions share one namespace:
+two members with the same name are a compile error. Overloads (functions with the same name and different parameters) are allowed.
 
 ## Lambdas
 A lambda is a function without a name, written with `->`.

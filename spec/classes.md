@@ -32,6 +32,57 @@ class Point {
 val p = Point(1, 2);
 ```
 
+## Properties
+A property is a value with `get` and `set` accessors.
+Unlike fields, properties can be `global`, and each accessor can have its own visibility.
+
+### Auto properties
+With `get;` and `set;` and no bodies, the property stores its value itself.
+```
+global class Account {
+    global text: owner { get; set; }                  // anyone can read and change it
+    global i64: balance { get; private set; }         // anyone can read it; only Account can change it
+    global text: id { get; } = Random.text(8);        // read-only, with an initial value
+
+    Account(text: owner) {
+        this.owner = owner;
+        this.balance = 0;
+    }
+}
+
+val a = Account("Ada");
+a.owner = "Ada Lovelace";    // ok
+a.balance;                   // 0
+a.balance = 100;             // compile error: the setter is private
+```
+A property without a `set` can only be assigned in an initializer or in a constructor.
+
+### Accessors with bodies
+`get` and `set` can have bodies. In a `set`, `value` is the new value;
+in either, `field` is the value stored by the property.
+```
+global class Temperature {
+    global f64: celsius {
+        get;
+        set {
+            assert(value >= -273.15, "below absolute zero");
+            field = value;
+        }
+    } = 0.0;
+
+    global f64: fahrenheit {                  // computed: stores nothing, so it has no `field`
+        get { return celsius * 9 / 5 + 32; }
+        set { celsius = (value - 32) * 5 / 9; }
+    }
+}
+```
+- A property that uses `field`, or has an accessor without a body, stores a value; one that does neither is computed.
+- Accessors cannot fail: a property's type cannot be a `Result`, and accessors cannot `throw`.
+  Use a function for something that can fail.
+- An accessor's visibility can be `global` or `private`, and cannot be wider than the property's.
+- Properties can be `static`: `global static i32: instances { get; private set; }`.
+- A trait can require a property: `i32: size { get; }` (see traits.md).
+
 ## Generics
 Classes can have generic parameters, declared between `class` and the name.
 When a generic type is used, the arguments come after the name.

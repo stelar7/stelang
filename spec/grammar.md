@@ -27,9 +27,11 @@ blockComment = "/*" , { anyChar } , "*/" ;
 Keywords:
 ```
 as assert break case catch class const continue default defer do else enum extends
-false for from function global if impl import operator panic pure return switch
-then throw throws trait true try val while yield
+false for from function global if impl import operator panic private pure return
+static switch then throw throws trait true try val while yield
 ```
+`get` and `set` are keywords only inside a property's braces, and `field` and `value` only inside an accessor;
+elsewhere they are ordinary identifiers (so `map.get(key)` works).
 
 ## Modules
 ```ebnf
@@ -54,17 +56,21 @@ enumValue    = identifier , [ "(" , [ arguments ] , ")" ] ;
 traitDecl    = [ "global" ] , "trait" , [ typeParams ] , identifier ,
                "{" , { traitFunction } , "}" ;
 traitFunction = "function" , [ typeParams ] , identifier , parameters , returnType ,
-               ( ";" | block ) ;
+               ( ";" | block )
+             | property ;
 
 implDecl     = "impl" , type , "for" , type , "{" , { function } , "}" ;
 
-member       = field | constDecl | constructor | function | operatorDecl ;
+member       = field | property | constDecl | constructor | function | operatorDecl ;
 field        = type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
 constructor  = identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
-function     = [ "global" | "pure" ] , "function" , [ typeParams ] , identifier ,
+function     = [ "global" ] , [ "static" ] , [ "pure" ] , "function" , [ typeParams ] , identifier ,
                parameters , returnType , block ;
+property     = [ "global" ] , [ "static" ] , type , ":" , identifier ,
+               "{" , accessor , [ accessor ] , "}" , [ "=" , expression , ";" ] ;
+accessor     = [ "global" | "private" ] , ( "get" | "set" ) , ( ";" | block ) ;
 operatorDecl = "operator" , operatorSymbol , parameters , returnType , block ;
 operatorSymbol = "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "<<" | ">>" | "!" ;
 
@@ -84,6 +90,7 @@ baseType     = identifier , [ typeArgs ]                    (* i32, text, List<i
              | qualified ;                                  (* DbError.TIMEOUT, only in handlers *)
 typeArgs     = "<" , typeArg , { "," , typeArg } , ">" ;
 typeArg      = type , [ "..." ]                             (* "..." only in Function<...> *)
+             | "pure" , type                                (* pure Function<...> *)
              | type , { "|" , type } ;                      (* unions, only as an error type *)
 qualified    = identifier , "." , identifier ;
 ```
