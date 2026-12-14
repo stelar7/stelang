@@ -3,8 +3,22 @@
 Argument names in these lists: `int` is any integer type, `float` any float type,
 `a...` means any number of arguments.
 
-Functions that can fail are marked with `throws` and their error types (see errors.md).
+Functions that can fail are marked with `throws` and their error types;
+they return a `Result` (see errors.md).
 Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `ParseError`, `HttpError`.
+
+## Result
+```
+<T, E>
+.ok(value)
+.err(error)
+.isOk()
+.isErr()
+.value()
+.error()
+.valueOr(default)
+.map(function)
+```
 
 ## Error
 ```

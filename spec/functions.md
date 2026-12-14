@@ -3,8 +3,8 @@
 All functions are prefixed with the `function` keyword.
 Parameters and return types use the same `type: name` form as variables.
 A function without a return type returns nothing (`void`).
-A function that can fail lists its errors with `throws` (see errors.md):
-`function name(): i32 throws ParseError`.
+A function that can fail returns a `Result<T, E>`, or uses the `throws` shorthand (see errors.md):
+`function name(): i32 throws ParseError` is `function name(): Result<i32, ParseError>`.
 ```
 function name(type: name, type2: name2): return_type {
     // code

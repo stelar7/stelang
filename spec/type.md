@@ -8,6 +8,7 @@ bool
 text
 null
 T[]                   array of T
+Result<T, E>          a T or an error E (see errors.md)
 ```
 
 ## Comments

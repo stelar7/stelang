@@ -1,10 +1,11 @@
 # Error handling
 
-A function that can fail declares its errors with `throws`,
-and the caller must handle them before it can use the result.
+Errors are values. A function that can fail returns a `Result<T, E>`:
+either a value of type `T` or an error of type `E`.
+The caller must handle the error before it can use the value.
 
 There are two kinds of failure:
-- **Errors**: expected failures (a missing file, bad input). Declared with `throws`, raised with `throw`, handled with `try` and `catch`.
+- **Errors**: expected failures (a missing file, bad input). Returned as a `Result`, raised with `throw`, handled with `try` and `catch`.
 - **Panics**: bugs (index out of range, division by zero, a failed `assert`). They stop the program and cannot be caught.
 
 ## Error types
@@ -26,19 +27,50 @@ global class ParseError extends Error {
 .wrap(Error): Error   // returns this error with its cause set
 ```
 
+## Result
+`Result<T, E>` is a built-in generic type holding either a value `T` or an error `E`.
+`E` must be `Error`, a class extending it, or a union of such classes (`ParseError | IOError`).
+A subclass of an error in `E` is also accepted.
+```
+Result<i32, ParseError>               // an i32, or a ParseError
+Result<void, IOError>                 // nothing, or an IOError
+Result<i32, ParseError | IOError>     // several error types
+Result<i32, Error>                    // any error
+```
+A `Result` is an ordinary value: it can be stored, passed and returned.
+
+`Result` has:
+```
+Result.ok(value)        // a Result holding a value
+Result.err(error)       // a Result holding an error
+
+.isOk(): bool
+.isErr(): bool
+.value(): T             // panics if it holds an error
+.error(): E             // null if it holds a value
+.valueOr(T): T
+.map(function): Result<U, E>
+```
+
 ## throws
-A function lists the errors it can throw after its return type.
+`throws` is shorthand for a `Result` return type:
 ```
-function parse(text: s): i32 throws ParseError                  // an i32, or a ParseError
-function save(text: s) throws IOError                           // returns nothing, or an IOError
-function load(text: path): i32 throws ParseError, IOError       // several error types
-function anything(): i32 throws Error                           // any error
+function parse(text: s): i32 throws ParseError                 // : Result<i32, ParseError>
+function save(text: s) throws IOError                          // : Result<void, IOError>
+function load(text: path): i32 throws ParseError, IOError      // : Result<i32, ParseError | IOError>
+function anything(): i32 throws Error                          // : Result<i32, Error>
 ```
-A subclass of a listed error is also allowed.
-A function without `throws` cannot throw.
+The two forms are the same type and can be mixed freely.
+
+In a function that returns a `Result<T, E>` (written either way):
+- `return value;` returns `Result.ok(value)`
+- `return;` at the end of a `Result<void, E>` function returns `Result.ok()`
+- `throw error;` returns `Result.err(error)`
+- `return` with a `Result` returns it as it is
 
 ## throw
-`throw` returns an error from the function. The error must match one of the function's `throws` types.
+`throw` returns an error from the function. The error must match the function's error type `E`.
+`throw` is only allowed in a function returning a `Result`.
 ```
 function parseDigit(text: c): i32 throws ParseError {
     if (c.size() != 1) throw ParseError("expected one character", 0);
@@ -48,13 +80,21 @@ function parseDigit(text: c): i32 throws ParseError {
 }
 ```
 
-## Using a fallible value
-Every call to a function that throws must be wrapped in `try` or `catch`;
-otherwise it is a compile error. Errors cannot be ignored silently.
+## Using a Result
+A `Result<T, E>` cannot be used where a `T` is expected.
+Unwrap it with `try`, `catch`, or the `Result` functions above.
+
+Discarding a `Result` (calling a function that returns one as a statement on its own)
+is a compile error, so errors cannot be ignored silently.
+```
+val r = parseDigit(c);      // ok: r is a Result<i32, ParseError>
+parseDigit(c);              // compile error: Result discarded
+val n = parseDigit(c) + 1;  // compile error: Result is not an i32
+```
 
 ### try
-`try` gives the result of the call. If the call throws, the enclosing function throws the same error.
-The enclosing function's `throws` list must accept it (the same class or a parent class).
+`try` gives the value of a `Result`. If it holds an error, the enclosing function throws that error.
+The enclosing function must return a `Result` whose error type accepts it.
 ```
 function parseTwoDigits(text: s): i32 throws ParseError {
     val a = try parseDigit(s.at(0));
@@ -64,7 +104,8 @@ function parseTwoDigits(text: s): i32 throws ParseError {
 ```
 
 ### catch
-`catch` gives the result of the call, or a fallback when it throws.
+`catch` gives the value of a `Result`, or a fallback when it holds an error.
+It works on any `Result` expression, including a stored one.
 ```
 // a fallback value
 val n = parseDigit(c) catch 0;
@@ -82,10 +123,16 @@ val config = IO.parse("config.json").read() catch (NotFoundError: e) {
     throw ConfigError("cannot read config").wrap(e);
 };
 
-// for a function that returns nothing, an empty handler ignores the error
+// for a Result<void, E>, an empty handler ignores the error
 IO.parse("log.txt").write("hello") catch {};
 ```
-The handlers must cover every type in the function's `throws` list, otherwise it is a compile error.
+The handlers must cover every type in `E`, otherwise it is a compile error.
+
+```
+val r = parseDigit(c);
+// ...
+val n = r catch 0;
+```
 
 ## defer
 `defer` runs a block when the enclosing block is left, whether it ends normally,
