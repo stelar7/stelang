@@ -2,7 +2,7 @@
 
 A class marked `global` can be imported by other modules (see modules.md).
 
-Class bodies contain only declarations (fields, consts, constructors, functions and operators).
+Class bodies contain only declarations (fields, properties, consts, constructors, functions and operators).
 Statements must be inside a function.
 
 ```
@@ -83,19 +83,101 @@ global class Temperature {
 - Properties can be `static`: `global static i32: instances { get; private set; }`.
 - A trait can require a property: `i32: size { get; }` (see traits.md).
 
+## Inheritance
+A class can extend one other class. Classes are closed by default:
+only a class marked `open` or `abstract` can be extended.
+```
+global open class Shape {
+    global text: name { get; }
+
+    Shape(text: name) {
+        this.name = name;
+    }
+
+    global open function area(): f64 {
+        return 0.0;
+    }
+
+    global function describe(): text {
+        return "{name} with area {area()}";
+    }
+}
+
+global class Circle extends Shape {
+    f64: radius;
+
+    Circle(f64: radius) {
+        super("circle");
+        this.radius = radius;
+    }
+
+    global override function area(): f64 {
+        return Math.PI * radius * radius;
+    }
+}
+
+Shape: s = Circle(1.0);
+s.area();        // 3.14..., the Circle version
+s.describe();    // "circle with area 3.14..."
+```
+
+### Overriding
+- Only `open` functions and properties can be overridden, and the overriding one must be marked `override`.
+  An `override` is itself open; mark it `final override` to stop further overriding.
+- The override must have the same parameters. Its return type can be a subtype of the original's,
+  and if the original `throws`, the override can only throw errors the original's error type accepts.
+- The override cannot be less visible than the original. `static` functions cannot be overridden.
+- `super.name(...)` calls the parent's version.
+
+### Constructors
+A constructor first calls a parent constructor with `super(...)`, before anything else.
+If it does not, the parent's constructor without parameters is called; if there is none, it is a compile error.
+A parent constructor that can fail is called as `try super(...)`.
+
+### Visibility
+A subclass can use its parent's `global` members.
+Members marked `protected` can be used by the class and its subclasses, but not by other classes.
+Private members are only visible in the class that declares them.
+`protected` can be used on functions, properties and fields.
+
+### Abstract classes
+An `abstract` class cannot be created directly, only extended.
+It can declare `abstract` functions and properties, which have no body and must be overridden in every class that is not abstract.
+```
+global abstract class Animal {
+    global abstract function sound(): text;
+
+    global function speak(): text {
+        return "it says {sound()}";
+    }
+}
+
+global class Dog extends Animal {
+    global override function sound(): text { return "woof"; }
+}
+
+Animal();       // compile error: Animal is abstract
+Dog().speak();  // "it says woof"
+```
+
+### Inheritance and other features
+- A subclass has every trait its parent implements (see traits.md), and can be used wherever the parent is expected.
+- `switch` type cases and typed handlers match subclasses (see control.md and errors.md).
+- Built-in classes are closed, except `Error`, which is open so that errors can extend it.
+
 ## Generics
 Classes can have generic parameters, declared between `class` and the name.
 When a generic type is used, the arguments come after the name.
 ```
-class <X, Y> MyClass
-{
-    function add(X: x, Y: y)
-    {
-        return x + y;
+global class <T> Box {
+    global T: value { get; set; }
+
+    Box(T: value) {
+        this.value = value;
     }
 }
 
-MyClass<i32, i32>: m = MyClass();
+Box<i32>: b = Box(5);
 ```
 
 ### Bounds
@@ -104,7 +186,7 @@ Inside the class or function, the parameter can be used as that class.
 ```
 class <T extends Shape> Canvas {
     function draw(T: shape) {
-        shape.render();       // ok: every T is a Shape
+        System.output(shape.describe());    // ok: every T is a Shape
     }
 }
 
@@ -123,12 +205,50 @@ otherwise it is the less-than operator.
 Generic types are kept at runtime, so a type parameter can be used wherever a type is tested:
 in `switch` cases, and in error handlers (see errors.md).
 
+### Variance
+By default, a generic type is **invariant**: `Box<Circle>` is not a `Box<Shape>`, even though a `Circle` is a `Shape`.
+Otherwise a `Box<Shape>` could be used to put a `Square` into a `Box<Circle>`.
+
+A type parameter can be marked `out` or `in` where it is declared:
+- `out T`: the class only gives out `T` values (return types, read-only properties).
+  Then `C<Circle>` is a `C<Shape>`.
+- `in T`: the class only takes in `T` values (parameters, write-only properties).
+  Then `C<Shape>` is a `C<Circle>`.
+```
+global class <out T> Snapshot {
+    T: item;
+    Snapshot(T: item) { this.item = item; }
+    global function get(): T { return item; }      // T only comes out: ok
+}
+
+Snapshot<Shape>: s = Snapshot<Circle>(Circle(1.0));   // ok
+
+global class <out T> Broken {
+    global function set(T: item) { }               // compile error: T goes in
+}
+```
+The compiler checks that `out` parameters are only used in output positions and `in` parameters only in input positions.
+A private field of type `T` does not count, since nothing outside the class can write to it.
+
+Variance of the built-in types:
+
+| Type | Variance |
+|------|----------|
+| `Option<out T>`, `Stream<out T>`, `Iterator<out T>`, `Iterable<out T>` | out |
+| `Result<out T, out E>` | out in both |
+| `Function<in A..., out R>` | in for parameters, out for the result |
+| `Equatable<in T>`, `Comparable<in T>` | in |
+| `List<T>`, `Map<K, V>`, arrays | invariant |
+
+So a `List<Circle>` is not a `List<Shape>`, but `list.asStream()` gives a `Stream<Circle>`, which is a `Stream<Shape>`.
+
 ## Enums
 
 Enums are classes with a fixed set of instances (their values).
 Enum values are constants: their fields cannot be changed.
 
-The parameters of an enum constructor are stored as read-only fields with the same name.
+The parameters of an enum constructor are stored as read-only `global` properties with the same name,
+so `MyEnum2.A.value` can be read from anywhere the enum is visible.
 
 ```
 enum MyEnum {
