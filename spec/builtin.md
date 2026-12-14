@@ -3,6 +3,16 @@
 Argument names in these lists: `int` is any integer type, `float` any float type,
 `a...` means any number of arguments.
 
+Functions that can fail return `T!E` (see errors.md); their error type is noted after `!`.
+Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `ParseError`, `HttpError`.
+
+## Error
+```
+.message()
+.cause()
+.wrap(Error)
+```
+
 
 ## bool
 ```
@@ -250,8 +260,8 @@ Argument names in these lists: `int` is any integer type, `float` any float type
 
 ## Json
 ```
-.parse(text)
-.read(path)
+.parse(text)   !ParseError
+.read(path)    !(IOError | ParseError)
 
 .get(text)
 .set(text, value)
@@ -273,9 +283,10 @@ Argument names in these lists: `int` is any integer type, `float` any float type
 // Path
 .parse(text)
 
-.write(text)
-.write(i8[])  // writes the numbers as binary, so 255 is written as the raw byte 11111111
-.read()
+.write(text)  !IOError
+.write(i8[])  !IOError   // writes the numbers as binary, so 255 is written as the raw byte 11111111
+.read()       !IOError   // the whole file as text
+.open()       !IOError   // a RandomAccessReader
 
 .parent()
 .resolve(text)
@@ -284,6 +295,8 @@ Argument names in these lists: `int` is any integer type, `float` any float type
 
 #### RandomAccessReader
 ```
+// every read can fail with !IOError
+.close()
 .readBoolean()
 .readBytes(int)
 .readInt()
@@ -307,6 +320,8 @@ Argument names in these lists: `int` is any integer type, `float` any float type
 .trace()
 
 .websocket()
+
+// every request above can fail with !HttpError
 
 // URLConnection
 .responseCode()
@@ -412,7 +427,8 @@ FOREVER
 
 ## RegEx
 ```
-.create(text)
+.create(text)   !ParseError
+RegEx(text)            // with a constant pattern: checked at compile time, not fallible
 
 .groups()
 .matches()

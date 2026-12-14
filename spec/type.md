@@ -8,6 +8,7 @@ bool
 text
 null
 T[]                   array of T
+T!E                   a T or an error E (see errors.md)
 ```
 
 ## Comments
@@ -121,4 +122,4 @@ arr[-1]
 // second last element
 arr[-2]
 ```
-Indexing outside `-size .. size - 1` is a runtime error.
+Indexing outside `-size .. size - 1` panics (see errors.md).

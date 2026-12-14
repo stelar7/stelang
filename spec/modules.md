@@ -1,0 +1,49 @@
+# Modules and imports
+
+## Modules
+Every source file is a module. A module can contain any number of classes and enums.
+
+A module is named by its path, with `/` as the separator and without the `.st7` extension:
+- `"geometry/point"` is `geometry/point.st7`, relative to the source root
+- `"./point"` and `"../util/text"` are relative to the importing file
+
+## Exports
+Only classes and enums marked `global` can be imported by other modules.
+Classes without `global` are private to their module, but visible to every class in it.
+```
+// geometry/point.st7
+global class Point {
+    i32: x;
+    i32: y;
+}
+
+class PointCache {      // only usable inside geometry/point.st7
+}
+```
+Members of an imported class still follow the function rules in functions.md:
+only `global` and `pure` functions can be called from outside the class.
+
+## Imports
+Imports come first in a file, before any class. Each import names one class, or `*`.
+```
+// one class
+import Point from "geometry/point";
+
+// one class, under another name
+import Point as GeoPoint from "geometry/point";
+
+// every global class in the module
+import * from "geometry/point";
+```
+
+### Name conflicts
+- A class declared in the module, or imported by name, takes precedence over a name from `import *`.
+- Two by-name imports, or a by-name import and a class in the module, with the same name are a compile error. Use `as` to rename one.
+- Two `import *` providing the same name are a compile error only where that name is used.
+
+Modules may import each other in a cycle.
+
+## The default library
+The classes in builtin.md (`System`, `Math`, `List`, `Map`, `Error` and so on)
+are imported automatically into every module.
+A class declared in the module, or an explicit import, with the same name takes precedence over them.

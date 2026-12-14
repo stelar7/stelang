@@ -32,8 +32,8 @@ Arithmetic operators wrap on overflow (two's complement).
 + Addition
 - Subtraction
 * Multiply
-/ Divide (integer division truncates toward zero)
-% Remainder (has the sign of the left operand)
+/ Divide (integer division truncates toward zero; integer division by 0 panics)
+% Remainder (has the sign of the left operand; by 0 panics)
 ```
 
 ```
@@ -114,7 +114,7 @@ From highest to lowest. Binary operators of equal precedence are left-associativ
 except assignment, which is right-associative.
 ```
 1.  ()  []  .  x++  x--                 call, index, member, postfix
-2.  ++x  --x  +x  -x  !                 prefix / unary
+2.  ++x  --x  +x  -x  !  try            prefix / unary
 3.  *  /  %
 4.  +  -
 5.  <<  >>
@@ -126,7 +126,8 @@ except assignment, which is right-associative.
 11. &&
 12. ||
 13. ? :                                  ternary
-14. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
+14. catch                                (see errors.md)
+15. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
 ```
 
 ## Operator overloading

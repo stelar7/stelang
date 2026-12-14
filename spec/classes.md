@@ -1,5 +1,7 @@
 # Classes
 
+A class marked `global` can be imported by other modules (see modules.md).
+
 Class bodies contain only declarations (fields, consts, constructors, functions and operators).
 Statements must be inside a function.
 

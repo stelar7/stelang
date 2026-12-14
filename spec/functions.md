@@ -3,6 +3,7 @@
 All functions are prefixed with the `function` keyword.
 Parameters and return types use the same `type: name` form as variables.
 A function without a return type returns nothing (`void`).
+A function that can fail returns `T!E` (see errors.md).
 ```
 function name(type: name, type2: name2): return_type {
     // code
