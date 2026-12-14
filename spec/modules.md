@@ -24,7 +24,7 @@ Members of an imported class still follow the function rules in functions.md:
 only `global` and `pure` functions can be called from outside the class.
 
 ## Imports
-Imports come first in a file, before any class. Each import names one class, or `*`.
+Imports come first in a file, before any class. An import names one or more classes, or `*`.
 ```
 // one class
 import Point from "geometry/point";
@@ -32,13 +32,16 @@ import Point from "geometry/point";
 // one class, under another name
 import Point as GeoPoint from "geometry/point";
 
+// several classes; each can have its own alias
+import Point, Line as Segment, Circle from "geometry/shapes";
+
 // every global class in the module
 import * from "geometry/point";
 ```
 
 ### Name conflicts
 - A class declared in the module, or imported by name, takes precedence over a name from `import *`.
-- Two by-name imports, or a by-name import and a class in the module, with the same name are a compile error. Use `as` to rename one.
+- Two by-name imports (including two names in the same list), or a by-name import and a class in the module, with the same name are a compile error. Use `as` to rename one.
 - Two `import *` providing the same name are a compile error only where that name is used.
 
 Modules may import each other in a cycle.
