@@ -246,17 +246,17 @@ val n = parseDigit(c) catch (ParseError: e) {
 };
 
 // several handlers
-val config = IO.parse("config.json").read() catch (NotFoundError: e) {
-    yield "{}";
+val config = Json.read(IO.parse("config.json")) catch (NotFoundError: e) {
+    yield Json.empty();
 } catch (e) {
     // e is IOError | ParseError
     throw ConfigError("cannot read config").wrap(e);
 };
 
 // a fallback value can end a list of handlers
-val config = IO.parse("config.json").read() catch (ParseError: e) {
-    yield "{}";
-} catch "";
+val config = Json.read(IO.parse("config.json")) catch (ParseError: e) {
+    yield Json.empty();
+} catch Json.empty();
 
 // a stored Result
 val r = parseDigit(c);
@@ -452,7 +452,7 @@ As with other blocks, these handlers come before the `else` handlers for the sub
 ```
 val size = switch (kind) {
     case "file": { yield try IO.parse(path).read().size(); }
-    case "url":  { yield try HTTP.create(path).get().responseBytes().size(); }
+    case "url":  { yield try download(path).size(); }      // download throws HttpError
     default:     { yield 0; }
 } catch (IOError: e) {
     yield -1;
@@ -613,11 +613,11 @@ val color = try Color.from(input);
 A constructor can fail like a function. Calling it gives a `Result` of the new instance.
 ```
 global class Config {
-    Map<text, text>: values;
+    Json: values;
 
     Config(text: path) throws IOError, ParseError {
         val raw = try IO.parse(path).read();
-        values = try Json.parse(raw).asMap();
+        values = try Json.parse(raw);
     }
 }
 

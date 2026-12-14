@@ -1,474 +1,430 @@
 # Default classes
 
-Argument names in these lists: `int` is any integer type, `float` any float type,
-`a...` means any number of arguments.
+These classes are imported into every module (see modules.md).
 
-`predicate` is a `Function<T, bool>`, `function` a `Function<T, U>`, `comparator` a `Function<T, T, i32>`
-and `supplier` a `Function<T>` (see functions.md).
-
-Functions that can fail are marked with `throws` and their error types;
-they return a `Result` (see errors.md).
-Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFileError extends IOError`, `Never` (no errors; see errors.md), `ParseError`, `HttpError`, `ArgumentError`, `NoMatchError` (no enum value matches, see classes.md).
-
-## Result
+## Notation
 ```
-<T, E>
-.ok(value)
-.err(error)
-.isOk()
-.isErr()
-.value()
-.error()
-.valueOr(default)
-.map(function)
+Type.name(params): R      called on the type:      List.of(1, 2)
+.name(params): R          called on an instance:   list.size()
+.NAME: T                  a constant on the type:  i32.MAX
+```
+- `throws E` after a signature means it returns a `Result<R, E>` (see errors.md).
+- `T...` is a variable number of arguments (see functions.md).
+- In the integer and float sections, `I` and `F` are the type itself (`i32.MAX` is an `i32`).
+- `predicate` is a `Function<T, bool>`, `mapper` a `Function<T, U>`, `comparator` a `Function<T, T, i32>`,
+  `action` a `Function<T, void>` and `supplier` a `Function<T>`.
+
+## Errors
+```
+Error                          the base of all errors
+IOError extends Error
+NotFoundError extends IOError
+EndOfFileError extends IOError
+ParseError extends Error
+HttpError extends Error
+ArgumentError extends Error
+NoMatchError extends Error     no enum value matches (see classes.md)
+NoValueError extends Error     an empty Option was unwrapped with try (see errors.md)
+Never                          no errors (see errors.md)
+```
+```
+Error(text: message)
+.message(): text
+.cause(): Option<Error>
+.wrap(Error: cause): Error
 ```
 
-## Error
+## Result<T, E>
 ```
-.message()
-.cause()
-.wrap(Error)
+Result.ok(T: value): Result<T, E>
+Result.err(E: error): Result<T, E>
+.isOk(): bool
+.isErr(): bool
+.value(): T                       // panics if it holds an error
+.error(): Option<E>
+.valueOr(T: fallback): T
+.map(Function<T, U>: mapper): Result<U, E>
 ```
 
+## Option<T>
+```
+Option.of(T: value): Option<T>
+Option.empty(): Option<T>
+.isPresent(): bool
+.isEmpty(): bool
+.value(): T                       // panics if it is empty
+.valueOr(T: fallback): T
+.map(Function<T, U>: mapper): Option<U>
+```
 
 ## bool
 ```
-.toggle()
-.TRUE
-.FALSE
+.toggle(): bool                   // !this
 ```
 
 ## text
 ```
-.at(int)
-.concat(text)
-.contains(text)
-.endsWith(RegEx)
-.equalsIgnoreCase(text)
-.format(text...)
-.indexOf(text)
-.replace(text, text)
-.reverse()
-.repeat(int)            // repeats the text int times
-.substring(int)
-.substring(int, int)
-.startsWith(RegEx)
-.size()
-.stretch(int)           // repeats the text untill its int characters long (might also shorten it)
-.split(RegEx)
-.trim()
-.toUpperCase()
-.toLowerCase()
-.toTitleCase()
+.at(i32: index): Option<text>                 // the character at index; negative counts from the end
+.contains(text: part): bool
+.startsWith(RegEx: pattern): bool
+.endsWith(RegEx: pattern): bool
+.equalsIgnoreCase(text: other): bool
+.indexOf(text: part): i32                     // -1 if not found
+.replace(text: part, text: with): text        // every occurrence
+.reverse(): text
+.repeat(i32: times): text
+.substring(i32: from): text
+.substring(i32: from, i32: to): text          // to is exclusive; indexes are clamped to the text
+.size(): i32                                  // in characters (Unicode code points)
+.stretch(i32: length): text                   // repeats or cuts the text to exactly length characters
+.split(RegEx: separator): text[]
+.join(text[]: parts): text                    // ", ".join(["a", "b"]) is "a, b"
+.trim(): text
+.toUpperCase(): text
+.toLowerCase(): text
+.toTitleCase(): text
+.toBytes(): u8[]                              // UTF-8
+text.fromBytes(u8[]: bytes): text throws ParseError
+.parseInt(): i64 throws ParseError
+.parseFloat(): f64 throws ParseError
 ```
 
-## Integers (i8, i16, i32, i64)
+## Integers (i8, i16, i32, i64, u8, u16, u32, u64)
 ```
-.MAX
-.MIN
-.oneBits()
-.bitCount()
-.leadingZeroBits()
-.trailingZeroBits()
-.toHex()
-.toOctal()
-.toBinary()
-.highestOneBit()
-.sign()
-.rotateLeft(int)
-.rotateRight(int)
+I.MAX: I
+I.MIN: I
+I(x): I                        // conversion, wraps (see type.md)
+I.checked(x): Option<I>        // conversion, empty if it does not fit
+.bitCount(): i32               // number of 1 bits
+.leadingZeroBits(): i32
+.trailingZeroBits(): i32
+.highestOneBit(): I
+.rotateLeft(i32: bits): I
+.rotateRight(i32: bits): I
+.sign(): i32                   // -1, 0 or 1
+.toHex(): text
+.toOctal(): text
+.toBinary(): text
 ```
 
 ## Floats (f32, f64)
 ```
-.INFINITY
-.NaN
-.isInfinite()
-.isNaN()
-.toHex()
-.toOctal()
-.toBinary()
+F.INFINITY: F
+F.NaN: F
+F.MAX: F
+F.MIN: F                       // the most negative finite value
+F(x): F                        // conversion
+.isInfinite(): bool
+.isNaN(): bool
+.toHex(): text
 ```
 
-## Class
+## Class instances
 ```
-.type()
+.typeName(): text              // the name of the instance's class
 ```
 
 ## Enum
 ```
-.name()
-.ordinal()
-.from(object)   throws NoMatchError
+Enum.from(object): Enum throws NoMatchError   // see classes.md
+Enum.values(): Enum[]
+.name(): text
+.ordinal(): i32
 ```
 
 ## System
 ```
-.output(text)
-.outputFormat(text, a...)
-
-.input()
-
-.millis()
+System.output(text: line)                 // writes a line to standard output
+System.error(text: line)                  // writes a line to standard error
+System.input(): Option<text>              // the next line of standard input; empty at the end
+System.millis(): i64                      // milliseconds since the epoch
+System.exit(i32: code)                    // ends the program
+System.args(): text[]                     // the program's arguments
 ```
+
 ## Math
+`F` is `f32` or `f64`; integers are converted to `f64`.
 ```
-.PI
-.TAU
-.E
+Math.PI: f64
+Math.TAU: f64
+Math.E: f64
 
-.asin(a)
-.acos(a)
-.atan(a)
-.atan2(y, x)
-.sin(a)
-.cos(a)
-.tan(a)
-.hypot(a, b)
+Math.sin(F: a): F
+Math.cos(F: a): F
+Math.tan(F: a): F
+Math.asin(F: a): F
+Math.acos(F: a): F
+Math.atan(F: a): F
+Math.atan2(F: y, F: x): F
+Math.hypot(F: a, F: b): F
 
-.abs(a)
-.ceil(a)
-.floor(a)
-.round(a)
+Math.abs(N: a): N              // N is any number type
+Math.ceil(F: a): F
+Math.floor(F: a): F
+Math.round(F: a): F
+Math.max(N: first, N...: rest): N
+Math.min(N: first, N...: rest): N
+Math.sign(N: a): i32
 
-.max(a...)
-.min(a...)
-
-.sign(a)
-
-.log(a)
-.exp(a)
-
-.pow(a, b)
-
-.sqrt(a)
-.cbrt(a)
+Math.log(F: a): F
+Math.exp(F: a): F
+Math.pow(F: base, F: exponent): F
+Math.sqrt(F: a): F
+Math.cbrt(F: a): F
 ```
 
 ## Random
 ```
-.num()          // random i64 between i64.MIN and i64.MAX
-.numP()         // random number between 0 and i64.MAX
-.numN()         // random number between i64.MIN and -1
-.numP(max)      // random number between 0 and max
-.numN(min)      // random number between min and -1
-.num(min, max)  // random number between min and max
+Random.i64(): i64                         // any i64
+Random.i64(i64: min, i64: max): i64       // between min and max, inclusive
+Random.f64(): f64                         // from 0.0 up to, not including, 1.0
+Random.f64(f64: min, f64: max): f64       // from min up to, not including, max
+Random.bool(): bool
+Random.text(i32: length): text            // letters and digits
 
-.nums()         // infinite stream of numbers 
-.numsP()
-.numsN()
-.numsP(max)
-.numsN(min)
-.nums(min, max)
-
-
-.text()
-.text(length)
-
-.texts()
-.texts(length)
-
-
-.float()
-.floatP()
-.floatN()
-.floatP(max)
-.floatN(min)
-.float(min, max)
-
-.floats()
-.floatPs()
-.floatNs()
-.floatPs(max)
-.floatNs(min)
-.floats(min, max)
-
-
-.bool()
-.bools()
+Random.i64s(i64: min, i64: max): Stream<i64>    // an endless stream
+Random.f64s(): Stream<f64>
+Random.bools(): Stream<bool>
 ```
 
-## List
+## List<T>
 ```
-<Type>
-.add(a...)
-.addAll(list)
+List.of(T...: values): List<T>
+List.empty(): List<T>
 
-.contains(a...)            // true if it contains all of a
-.containsAll(list)
+.add(T...: values)
+.addAll(List<T>: other)
+.remove(i32: index): Option<T>            // the removed value
+.retain(List<T>: keep)                    // removes every value not in keep
 
-.of(a...)
+.get(i32: index): Option<T>
+.first(): Option<T>
+.last(): Option<T>
+.indexOf(T: value): Option<i32>
+.contains(T...: values): bool             // true if it contains all of them
+.containsAll(List<T>: other): bool
+.size(): i32
+.isEmpty(): bool
 
-.distinct()
-.filter(predicate)
-.map(function)
-.forEach(function)
-.reduce(start_value, function)
+.filter(predicate): List<T>
+.map(Function<T, U>: mapper): List<U>
+.forEach(action)
+.reduce(U: start, Function<U, T, U>: combine): U
+.distinct(): List<T>
+.sort(comparator): List<T>
+.sublist(i32: from, i32: to): List<T>     // to is exclusive
 
-.get(index)
-.index(object)
-
-.isEmpty()
-.remove(index)
-.retain(list)
-
-.size()
-
-.sort(comparator)
-.sublist(from, to)
-
-.asStream()
-.asArray()
+.asStream(): Stream<T>
+.asArray(): T[]
 ```
+`contains`, `indexOf` and `distinct` need `T` to be `Equatable`.
 
-## Stream
+## Stream<T>
+A stream is a sequence of values computed as they are read. It can be read once.
 ```
-<Type>
-.allMatches(predicate)
-.anyMatches(predicate)
-.noneMatches(predicate)
+Stream.of(T...: values): Stream<T>
+Stream.generate(supplier): Stream<T>      // endless
 
-.count()
+.filter(predicate): Stream<T>
+.map(Function<T, U>: mapper): Stream<U>
+.peek(action): Stream<T>                  // runs action on each value as it passes
+.distinct(): Stream<T>
+.sorted(comparator): Stream<T>
+.limit(i32: count): Stream<T>
+.skip(i32: count): Stream<T>
 
-.distinct()
-.filter(predicate)
-.map(function)
-.forEach(function)
-.reduce(start_value, function)
-.sorted(comparator)
-
-.generate(supplier)
-.of(a...)
-
-.peek()
-.first()
-.isEmpty()
-.min(comparator)
-.max(comparator)
-
-.limit(count)
-.skip(count)
-
-.toList()
+.forEach(action)
+.reduce(U: start, Function<U, T, U>: combine): U
+.count(): i64
+.first(): Option<T>
+.min(comparator): Option<T>
+.max(comparator): Option<T>
+.allMatch(predicate): bool
+.anyMatch(predicate): bool
+.noneMatch(predicate): bool
+.isEmpty(): bool
+.toList(): List<T>
 ```
 
-## Map
+## Map<K, V>
+`K` must be `Hashable` and `Equatable` (see traits.md).
 ```
-<Key, Value>
-.of(key, value, key, value...)   // alternating keys and values
+Map.of(K: key, V: value, ...): Map<K, V>  // alternating keys and values
+Map.empty(): Map<K, V>
 
-.get(key)
-.getDefault(key, default)
+.get(K: key): Option<V>
+.getOr(K: key, V: fallback): V
+.put(K: key, V: value): Option<V>         // the value it replaced
+.putAll(Map<K, V>: other)
+.putIfAbsent(K: key, V: value): bool      // true if it was added
+.putIfPresent(K: key, V: value): bool     // true if it was replaced
+.remove(K: key): Option<V>
 
-.put(key, value)
-.putAll(map)
-
-.hasKey(key)
-.hasValue(value)
-
-.isEmpty()
-
-.keys()
-.values()
-
-.putIfPresent(key, value)
-.putIfAbsent(key, value)
-
-.remove(key)
+.hasKey(K: key): bool
+.hasValue(V: value): bool
+.isEmpty(): bool
+.size(): i32
+.keys(): List<K>
+.values(): List<V>
 ```
 
 ## Json
+A `Json` value is an object, array, text, number, boolean or `null` value of a JSON document.
+JSON's `null` exists only inside `Json`; reading it with `as...` gives an empty `Option`.
 ```
-.parse(text)   throws ParseError
-.read(path)    throws IOError, ParseError
+Json.parse(text: source): Json throws ParseError
+Json.read(Path: file): Json throws IOError, ParseError
+Json.empty(): Json                        // an empty object, {}
 
-.get(text)
-.set(text, value)
+.get(text: key): Option<Json>             // a member of an object
+.at(i32: index): Option<Json>             // an element of an array
+.set(text: key, Json: value)
+.isNull(): bool
 
-.asText()
-.asInt()
-.asFloat()
-.asBool()
-.asArray()
-.asMap()
+.asText(): Option<text>
+.asInt(): Option<i64>
+.asFloat(): Option<f64>
+.asBool(): Option<bool>
+.asArray(): Option<Json[]>
+.asMap(): Option<Map<text, Json>>
 
-.toText()
-
-.write(path)
+.toText(): text
+.write(Path: file) throws IOError
 ```
-
 
 ## IO
 ```
 // Path
-.parse(text)
+IO.parse(text: path): Path
 
-.write(text)  throws IOError
-.write(i8[])  throws IOError   // writes the numbers as binary, so 255 is written as the raw byte 11111111
-.read()       throws IOError   // the whole file as text
-.open()       throws IOError   // a RandomAccessReader
-.delete()     throws IOError
-.rename(text) throws IOError   // moves the file to the given path
-.lines()      throws IOError   // a Stream of the file's lines; each line is a Result<text, IOError>
+.read(): text throws IOError                  // the whole file as text
+.readBytes(): u8[] throws IOError
+.lines(): Stream<Result<text, IOError>> throws IOError
+.open(): Reader throws IOError
+.write(text: content) throws IOError          // replaces the file
+.write(u8[]: bytes) throws IOError            // raw bytes: 255 is written as the byte 11111111
+.delete() throws IOError
+.rename(text: to) throws IOError              // moves the file to the given path
+.exists(): bool
 
-.parent()
-.resolve(text)
-.filename()
+.parent(): Option<Path>
+.resolve(text: child): Path
+.filename(): text
 ```
 
-#### RandomAccessReader
+### Reader
 ```
-// every read throws IOError
-.close()
-.readBoolean()
-.readBytes(int)
-.readInt()
-.readText(int)  // read int bytes of text
-.readText()     // reads the rest of the reader as text
-.readLine()     // the next line without its line break; EndOfFileError at the end
+.readBool(): bool throws IOError
+.readBytes(i32: count): u8[] throws IOError
+.readI32(): i32 throws IOError
+.readI64(): i64 throws IOError
+.readText(i32: bytes): text throws IOError    // reads that many bytes as UTF-8
+.readText(): text throws IOError              // the rest of the file
+.readLine(): text throws IOError              // without its line break; EndOfFileError at the end
+.close() throws IOError
 ```
 
 ## HTTP
 ```
-// URL
-.create(text)
+// Url
+HTTP.create(text: url): Url throws ParseError
 
-.connect()
-.delete()
-.get()
-.head()
-.options()
-.patch(text, text)
-.put(text, text)
-.post(text, text)
-.trace()
+.get(): Response throws HttpError
+.head(): Response throws HttpError
+.delete(): Response throws HttpError
+.options(): Response throws HttpError
+.trace(): Response throws HttpError
+.post(text: contentType, text: body): Response throws HttpError
+.put(text: contentType, text: body): Response throws HttpError
+.patch(text: contentType, text: body): Response throws HttpError
+.websocket(): WebSocket throws HttpError
 
-.websocket()
+// Response
+.code(): i32
+.bytes(): u8[]
+.text(): text
+.headers(): Map<text, text>
 
-// every request above throws HttpError
-
-// URLConnection
-.responseCode()
-.responseBytes()
-.responseText()
-.headers()
-
-// Websocket
-.state()
-.close()
-.send(text)
-.onMessage(function)
+// WebSocket
+.isOpen(): bool
+.send(text: message) throws HttpError
+.onMessage(Function<text, void>: handler)
+.close() throws HttpError
 ```
 
 ## Vectors
+`N` is any number type.
 ```
-// Vector2
-<X, Y>
-.x()
-.y()
+Vector2<N>(N: x, N: y)
+Vector3<N>(N: x, N: y, N: z)
+Vector4<N>(N: x, N: y, N: z, N: w)
 
-
-// Vector3
-<X, Y, Z>
-.x()
-.y()
-.z()
-
-// Vector4
-<X, Y, Z, W>
-.x()
-.y()
-.z()
-.w()
+.x(): N
+.y(): N
+.z(): N           // Vector3 and Vector4
+.w(): N           // Vector4
+.length(): f64
 ```
-
+Vectors support `+`, `-`, and `*` and `/` by a number.
 
 ## Time
 ```
-// DateTime
-.now()
-.of(instant)
-.ofEpoch(i64)
+// TimeField, an enum
+NANO, MICRO, MILLI, SECOND, MINUTE, HOUR, DAY, WEEK, MONTH, YEAR
 
-.get(field)
-.set(field, value)
-.plus(field, value)
-.minus(field, value)
+// Instant: a point in time
+Instant.EPOCH: Instant
+Instant.now(): Instant
+Instant.ofEpochMillis(i64: millis): Instant
+.epochMillis(): i64
+.epochSeconds(): i64
+.plus(Duration: d): Instant
+.minus(Duration: d): Instant
+.until(Instant: other): Duration
 
-.isBefore(datetime)
-.isBefore(instant)
-.isAfter(datetime)
-.isAfter(instant)
-
-
-// Instant
-.EPOCH
-.now()
-
-.epochMillis()
-.epochSeconds()
-
-.set(field, value)
-.plus(field, value)
-.minus(field, value)
-
+// DateTime: a date and time in the local time zone
+DateTime.now(): DateTime
+DateTime.of(Instant: instant): DateTime
+.get(TimeField: field): i32
+.with(TimeField: field, i32: value): DateTime throws ArgumentError
+.plus(TimeField: field, i64: amount): DateTime
+.minus(TimeField: field, i64: amount): DateTime
+.toInstant(): Instant
 
 // Duration
-.ZERO
-.of(field, value)
-.as(field)
-
-.nanos()
-.millis()
-.seconds()
-.hours()
-.days()
-
-.set(field, value)
-.plus(field, value)
-.minus(field, value)
-.multiplied(f64)
-.divided(f64)
-.negated()
-
-
-// TimeField
-MICRO
-NANO
-MILLI
-SECOND
-MINUTE
-HOUR
-DAY
-WEEK
-MONTH
-YEAR
-CENTURY
-MILLENNIA
-FOREVER
+Duration.ZERO: Duration
+Duration.of(TimeField: field, i64: amount): Duration
+.as(TimeField: field): i64                    // whole units
+.plus(Duration: d): Duration
+.minus(Duration: d): Duration
+.multiplied(f64: factor): Duration
+.divided(f64: divisor): Duration
+.negated(): Duration
 ```
-
+`Instant`, `DateTime` and `Duration` are `Comparable`.
 
 ## RegEx
 ```
-.create(text)   throws ParseError
-RegEx(text)            // with a constant pattern: checked at compile time, not fallible
+RegEx.create(text: pattern): RegEx throws ParseError
+RegEx(text: pattern): RegEx        // the pattern must be a constant: checked at compile time
 
-.groups()
-.matches()
-.pattern()
+.matches(text: input): bool        // the whole input matches
+.find(text: input): Option<Match>  // the first match anywhere in the input
+.pattern(): text
+
+// Match
+.text(): text
+.groups(): text[]
 ```
-
 
 ## Crypto
 ```
-// Each cipher has .encode and .decode, both returning text
-Crypto.A1Z26.encode(text)           // "abc" -> "1-2-3"
-Crypto.A1Z26.decode(text)
-Crypto.Base64.encode(text)
-Crypto.Base64.decode(text)
-Crypto.Caesar.encode(text, int)     // int is the shift
-Crypto.Caesar.decode(text, int)
-Crypto.Vigenere.encode(text, text)  // second text is the key
-Crypto.Vigenere.decode(text, text)
+Crypto.A1Z26.encode(text: input): text                    // "abc" -> "1-2-3"
+Crypto.A1Z26.decode(text: input): text throws ParseError
+Crypto.Base64.encode(u8[]: input): text
+Crypto.Base64.decode(text: input): u8[] throws ParseError
+Crypto.Caesar.encode(text: input, i32: shift): text
+Crypto.Caesar.decode(text: input, i32: shift): text
+Crypto.Vigenere.encode(text: input, text: key): text
+Crypto.Vigenere.decode(text: input, text: key): text
 ```
