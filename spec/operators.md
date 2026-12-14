@@ -9,7 +9,11 @@
 <   Left less than right
 <=  Left less than or equal to right
 <=> Comparison (-1 if left is less, 0 if equal, 1 if greater)
+=== Same object (identity)
+!== Not the same object
 ```
+`==` and `!=` use the `Equatable` trait; the ordering operators and `<=>` use `Comparable` (see traits.md).
+`===` and `!==` are only allowed on class instances and arrays (see type.md).
 
 ##### Chained Comparison
 Comparisons can be chained. A chain is evaluated pairwise on adjacent operands,
@@ -22,14 +26,14 @@ a > b > c
 a >= b >= c
 a <= b <= c
 ```
-`<=>` cannot be chained, since its result is not a `bool`.
+`<=>` cannot be chained, since its result is not a `bool`. `===` and `!==` cannot be chained either.
 
 ## Arithmetic
 
 Arithmetic operators wrap on overflow (two's complement).
 
 ```
-+ Addition
++ Addition; with a text on either side, joins the two as text (see type.md)
 - Subtraction
 * Multiply
 / Divide (integer division truncates toward zero; integer division by 0 panics)
@@ -133,7 +137,7 @@ except assignment, which is right-associative.
 7.  ^
 8.  |
 9.  ..                                   range
-10. <  <=  >  >=  ==  !=  <=>           comparison (chainable, see above)
+10. <  <=  >  >=  ==  !=  <=>  ===  !== comparison (chainable, see above; `<=>`, `===` and `!==` are not)
 11. &&
 12. ||
 13. ? :                                  ternary (its `catch` handlers belong to it, see errors.md)
@@ -148,6 +152,6 @@ operator + (MyClass: left, OtherClass: right): i32 {
     return left.some_field + right.other_field;
 }
 ```
-Overloadable: `+ - * / % & | ^ << >> < <= > >= == != <=>` and unary `- !`.
+Overloadable: `+ - * / % & | ^ << >>` and unary `- !`.
 Compound assignments use the matching binary operator; they cannot be overloaded separately.
-If `<=>` is defined, the other comparison operators are derived from it unless defined explicitly.
+Comparison and equality operators come from the `Comparable` and `Equatable` traits instead (see traits.md).

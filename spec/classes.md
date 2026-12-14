@@ -60,6 +60,7 @@ class <T extends Shape> Canvas {
 Canvas<Circle>: c = Canvas();   // ok if Circle extends Shape
 Canvas<text>: t = Canvas();     // compile error: text does not extend Shape
 ```
+A bound can also be a trait, and several bounds are joined with `&`: `<T extends Shape & ToText>` (see traits.md).
 A parameter without a bound accepts any type.
 
 ### Type arguments

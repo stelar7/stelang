@@ -1,0 +1,126 @@
+# Traits
+
+A trait is a set of functions a type can provide.
+It is declared on its own, and implemented for a type separately with `impl`,
+so traits can be added to any type: your own classes, enums, and built-in types.
+
+## Declaring a trait
+```
+global trait Shape {
+    function area(): f64;                 // required: every impl must define it
+
+    function describe(): text {           // default: an impl may replace it
+        return "a shape of area {area()}";
+    }
+}
+```
+- Functions in a trait are `global`: anyone who can see the trait can call them.
+- A function without a body is required; one with a body is a default.
+- Traits can have generic parameters, like classes: `trait <T> Container { ... }`.
+
+## Implementing a trait
+```
+global class Circle {
+    f64: radius;
+    Circle(f64: radius) { this.radius = radius; }
+}
+
+impl Shape for Circle {
+    function area(): f64 {
+        return Math.PI * radius * radius;
+    }
+}
+
+val c = Circle(2.0);
+c.area();         // 12.56...
+c.describe();     // "a shape of area 12.56..."
+```
+- Inside an `impl`, the type's members can be used directly, including private ones.
+- An `impl` must define every required function, and only functions the trait declares.
+- A type implements a trait at most once for each set of type arguments.
+- An `impl` can be written in the module that declares the trait, or the module that declares the type.
+  It applies wherever both the trait and the type are visible.
+
+Traits can be implemented for built-in types:
+```
+impl Shape for f64 {
+    function area(): f64 { return this * this; }    // `this` is the value
+}
+```
+
+## Traits as types
+A trait can be used as a type. A value of that type can be any type that implements the trait.
+```
+Shape[]: shapes = [Circle(1.0), Square(2.0)];
+for (Shape: s : shapes) {
+    System.output(s.describe());
+}
+```
+
+## Traits in generic bounds
+`extends` in a bound accepts classes and traits. Several bounds are joined with `&`.
+```
+function <T extends Comparable<T>> max(T: a, T: b): T {
+    return a >= b ? a : b;
+}
+
+function <T extends Shape & ToText> report(T: shape) {
+    System.output("{shape}: {shape.area()}");
+}
+```
+
+## Built-in traits
+These traits are used by the language itself.
+
+### Equatable
+```
+trait <T> Equatable {
+    function equals(T: other): bool;
+}
+```
+Gives `==` and `!=` (see type.md). Numbers, `bool`, `text`, arrays, `List`, `Map`, `Option`, `Result`
+and enums implement it already.
+
+### Comparable
+```
+trait <T> Comparable {
+    function compare(T: other): i32;    // negative if this is less, 0 if equal, positive if greater
+}
+```
+Gives `<=>`, `<`, `<=`, `>` and `>=`, and is used by `sort` and `min`/`max`.
+Numbers and `text` implement it already (`text` compares code points in order).
+
+### Hashable
+```
+trait Hashable {
+    function hash(): u64;
+}
+```
+Required for `Map` keys. Values that are `==` must have the same hash.
+
+### ToText
+```
+trait ToText {
+    function toText(): text;
+}
+```
+Used by text interpolation and by `+` with a text (see type.md).
+Numbers, `bool`, `text`, enums, arrays, `List`, `Map`, `Option` and `Result` implement it already
+(arrays and lists as `[1, 2, 3]`, enums by their name).
+
+### Iterable
+```
+trait <T> Iterable {
+    function iterator(): Iterator<T>;
+}
+
+trait <T> Iterator {
+    function next(): Option<T>;     // empty when there are no more values
+}
+```
+Anything `Iterable` can be used in a `for (T: x : container)` loop.
+Arrays, `text` (by character), `List`, `Map` (as key and value pairs), and `Stream` implement it already.
+
+## Operators
+The arithmetic and bitwise operators are defined with `operator` (see operators.md).
+Comparison and equality operators cannot be defined with `operator`; implement `Comparable` and `Equatable` instead.
