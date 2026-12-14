@@ -125,7 +125,7 @@ From highest to lowest. Binary operators of equal precedence are left-associativ
 except assignment, which is right-associative.
 ```
 1.  ()  []  .  x++  x--                 call, index, member, postfix
-2.  ++x  --x  +x  -x  !  try  assert    prefix / unary
+2.  ++x  --x  +x  -x  !  try  assert    prefix / unary (`try` and `assert` unwrap the first Result in the chain after them, see errors.md)
 3.  *  /  %
 4.  +  -
 5.  <<  >>
@@ -137,7 +137,7 @@ except assignment, which is right-associative.
 11. &&
 12. ||
 13. ? :                                  ternary (its `catch` handlers belong to it, see errors.md)
-14. catch                                (see errors.md; `try`/`assert x catch ...` apply to the whole catch)
+14. catch                                (see errors.md; handlers right after `try`/`assert` belong to them)
 15. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
 ```
 

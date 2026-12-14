@@ -251,7 +251,20 @@ function loadConfig(text: path): text throws IOError, ParseError {
     ...
 }
 ```
-`try` applies to the whole `catch` expression: `try a catch (T: e) { }` is `try (a catch (T: e) { })`.
+### What try applies to
+`try` unwraps the first `Result` in the chain of calls, member accesses and indexes that follows it.
+The rest of the chain then works on the unwrapped value:
+```
+try IO.parse(path).read().size()
+// IO.parse(path) is a Path, .read() is the first Result: it is unwrapped,
+// and .size() is called on the text
+```
+- Only that one `Result` is unwrapped. A later `Result` in the same chain needs its own `try`:
+  `try a().b()` where both return `Result`s gives a `Result` from `b()`; write `try (try a()).b()`.
+- A variable holding a `Result` counts too: `try r.size()` unwraps `r`, then calls `.size()`.
+- If nothing in the chain is a `Result`, it is a compile error.
+- Handlers written right after a `try` expression belong to the `try`, even if the chain continued after the unwrapped `Result`:
+  `try a().size() catch (T: e) { yield 0; }` handles errors from `a()`.
 
 ## return
 `return` with a `Result` returns it as it is. Coverage: **partial**; errors no handler matches are returned.
@@ -287,7 +300,7 @@ val config = assert loadConfig(path) catch (NotFoundError: e) {
 };
 // a missing file gives the default; any other error panics
 ```
-`assert` applies to the whole `catch` expression, like `try`.
+`assert` unwraps the first `Result` in the chain after it, and its handlers belong to it, the same as for `try`.
 
 The second argument works for a `Result` too.
 A text replaces the panic message; an `Error` is thrown instead, with the original error as its cause:
@@ -430,8 +443,8 @@ This is the same for a `switch` statement and a `switch` expression.
 As with other blocks, these handlers come before the `else` handlers for the subject.
 ```
 val size = switch (kind) {
-    case "file": { yield (try IO.parse(path).read()).size(); }
-    case "url":  { yield (try HTTP.create(path).get()).responseBytes().size(); }
+    case "file": { yield try IO.parse(path).read().size(); }
+    case "url":  { yield try HTTP.create(path).get().responseBytes().size(); }
     default:     { yield 0; }
 } catch (IOError: e) {
     yield -1;
