@@ -22,7 +22,7 @@ const n = null;
 if (!n)
 
 // unwrap a Result (see errors.md)
-if (parse(s) as n) {}
+if (parse(s) as num) {}
 else (e) {}
 ```
 
