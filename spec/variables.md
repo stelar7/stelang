@@ -1,8 +1,8 @@
 # Variables
 
 ```
-Variables declared in a class body are fields. Fields are class private;
-to expose a value, use a property (see classes.md).
+Variables declared in a class body are fields. Fields are private by default, or `protected`
+for subclasses; to expose a value to other classes, use a property (see classes.md).
 Variables declared inside a function or block are local to that block.
 
 A declaration starts with a type, `val` or `const`.
@@ -44,3 +44,4 @@ const txt = "abd";
 
 num = 1; // compile error
 ```
+Several constants can be declared in one statement: `const x = 1, y = 2, z = 3;`.

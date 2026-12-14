@@ -17,6 +17,7 @@ class MyClass {
 A constructor is declared with the class name and has no return type.
 A class without a constructor gets a default one without parameters.
 An instance is created by calling the class name.
+A constructor can be used wherever its class is visible, unless it is marked `protected`: then only subclasses can call it.
 A constructor can fail with `throws`; calling it then gives a `Result` (see errors.md).
 ```
 class Point {
@@ -272,7 +273,8 @@ enum MyEnum4 {
 ```
 
 An enum can extend another enum. It inherits the parent's values,
-and its own values continue the parent's ordinals.
+and its own values continue the parent's ordinals. Enums can always be extended by enums; they need no `open`.
+Other classes cannot extend an enum.
 ```
 // E.ordinal() == 4
 enum MyEnum5 extends MyEnum4 {
@@ -282,7 +284,7 @@ enum MyEnum5 extends MyEnum4 {
 enum MyEnum6 extends MyEnum4 {
     E("asd"), F("asd"), G("asd"), H("ASd");
 
-    MyEnum6(text: value)
+    MyEnum6(text: label)        // a new name: `value` is already a property, from MyEnum4
     {
         super(2);
     }

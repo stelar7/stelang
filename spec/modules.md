@@ -1,14 +1,15 @@
 # Modules and imports
 
 ## Modules
-Every source file is a module. A module can contain any number of classes and enums.
+Every source file is a module. A module can contain any number of classes, enums, traits and `impl`s.
 
 A module is named by its path, with `/` as the separator and without the `.st7` extension:
 - `"geometry/point"` is `geometry/point.st7`, relative to the source root
 - `"./point"` and `"../util/text"` are relative to the importing file
 
 ## Exports
-Only classes and enums marked `global` can be imported by other modules.
+Only classes, enums and traits marked `global` can be imported by other modules.
+An `impl` applies wherever both its trait and its type are visible (see traits.md); it is not imported by name.
 Classes without `global` are private to their module, but visible to every class in it.
 ```
 // geometry/point.st7

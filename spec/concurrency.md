@@ -42,8 +42,10 @@ async function sizes(text...: urls): i32[] throws HttpError {
     val tasks = urls.asList().map(u -> fetchText(u));     // all requests start now
     val results = await Task.all(tasks);                  // wait for all of them
     val sizes = List.empty<i32>();
-    for (Result<text, HttpError>: r : results) {
-        sizes.add((try r).size());
+    for (text: body : results) {          // each element is a Result; the loop unwraps it
+        sizes.add(body.size());
+    } else (e) {
+        throw e;
     }
     return sizes.asArray();
 }
@@ -62,8 +64,10 @@ Callbacks, such as `WebSocket.onMessage`, also run on the event loop of the thre
 The program's `main` can be `async`; the program then ends when `main`'s task finishes.
 
 ## Cancellation
-`task.cancel()` asks a task to stop. The task stops at its next `await`, which then gives a `CancelledError`.
-Its `defer` blocks run as usual.
+`task.cancel()` asks a task to stop. The task stops at its next `await`: that `await` does not return,
+and the task unwinds as if leaving every block, running its `defer` blocks as usual.
+Cancellation is not an error, so it is not part of any function's error type.
+Awaiting a cancelled task cancels the awaiting task too. To check without awaiting, use `task.isCancelled()`.
 
 # Threads and channels
 
@@ -132,6 +136,6 @@ The lambda follows the same `Sendable` rules as `Thread.start`.
 ```
 async function checksum(text: path): u64 throws IOError {
     val bytes = try await IO.parse(path).readBytesAsync();
-    return await Task.spawn(() -> hash(bytes));      // hashed on another core; this thread stays free
+    return await Task.spawn(() -> bytes.hash());     // hashed on another core; this thread stays free
 }
 ```

@@ -11,6 +11,8 @@ Type.name(params): R      called on the type:      List.of(1, 2)
 - `throws E` after a signature means it returns a `Result<R, E>` (see errors.md).
 - `T...` is a variable number of arguments (see functions.md).
 - In the integer and float sections, `I` and `F` are the type itself (`i32.MAX` is an `i32`).
+- `Self` is the type of the object a function is called on.
+- Every built-in error class has a constructor taking a message: `ParseError("bad input")`.
 - `predicate` is a `Function<T, bool>`, `mapper` a `Function<T, U>`, `comparator` a `Function<T, T, i32>`,
   `action` a `Function<T, void>` and `supplier` a `Function<T>`.
 
@@ -25,19 +27,19 @@ HttpError extends Error
 ArgumentError extends Error
 NoMatchError extends Error     no enum value matches (see classes.md)
 NoValueError extends Error     an empty Option was unwrapped with try (see errors.md)
-CancelledError extends Error   an awaited task was cancelled (see concurrency.md)
 Never                          no errors (see errors.md)
 ```
 ```
 Error(text: message)
 .message(): text
 .cause(): Option<Error>
-.wrap(Error: cause): Error
+.wrap(Error: cause): Self         // the same type as the error it is called on
 ```
 
 ## Result<T, E>
 ```
 Result.ok(T: value): Result<T, E>
+Result.ok(): Result<void, E>
 Result.err(E: error): Result<T, E>
 .isOk(): bool
 .isErr(): bool
@@ -213,6 +215,7 @@ List.empty(): List<T>
 .reduce(U: start, Function<U, T, U>: combine): U
 .distinct(): List<T>
 .sort(comparator): List<T>
+.sort(): List<T>                          // T must be Comparable
 .sublist(i32: from, i32: to): List<T>     // to is exclusive
 
 .asStream(): Stream<T>
@@ -231,6 +234,7 @@ Stream.generate(supplier): Stream<T>      // endless
 .peek(action): Stream<T>                  // runs action on each value as it passes
 .distinct(): Stream<T>
 .sorted(comparator): Stream<T>
+.sorted(): Stream<T>                      // T must be Comparable
 .limit(i32: count): Stream<T>
 .skip(i32: count): Stream<T>
 
@@ -240,6 +244,8 @@ Stream.generate(supplier): Stream<T>      // endless
 .first(): Option<T>
 .min(comparator): Option<T>
 .max(comparator): Option<T>
+.min(): Option<T>                         // T must be Comparable
+.max(): Option<T>
 .allMatch(predicate): bool
 .anyMatch(predicate): bool
 .noneMatch(predicate): bool
@@ -421,14 +427,14 @@ RegEx(text: pattern): RegEx        // the pattern must be a constant: checked at
 
 ## Crypto
 ```
-Crypto.A1Z26.encode(text: input): text                    // "abc" -> "1-2-3"
-Crypto.A1Z26.decode(text: input): text throws ParseError
-Crypto.Base64.encode(u8[]: input): text
-Crypto.Base64.decode(text: input): u8[] throws ParseError
-Crypto.Caesar.encode(text: input, i32: shift): text
-Crypto.Caesar.decode(text: input, i32: shift): text
-Crypto.Vigenere.encode(text: input, text: key): text
-Crypto.Vigenere.decode(text: input, text: key): text
+A1Z26.encode(text: input): text                    // "abc" -> "1-2-3"
+A1Z26.decode(text: input): text throws ParseError
+Base64.encode(u8[]: input): text
+Base64.decode(text: input): u8[] throws ParseError
+Caesar.encode(text: input, i32: shift): text
+Caesar.decode(text: input, i32: shift): text
+Vigenere.encode(text: input, text: key): text
+Vigenere.decode(text: input, text: key): text
 ```
 
 ## Concurrency
@@ -441,6 +447,7 @@ Task.sleep(Duration: d): Task<void>
 Task.spawn(Function<T>: work): Task<T>            // runs work on a thread pool; captures must be Sendable
 .cancel()
 .isDone(): bool
+.isCancelled(): bool
 .detach()                                         // lets the task run without being awaited
 
 // Thread<T>

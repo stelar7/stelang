@@ -67,7 +67,7 @@ implDecl     = "impl" , type , "for" , type , "{" , { function | property } , "}
 member       = field | property | constDecl | constructor | function | operatorDecl ;
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
-constructor  = [ "global" | "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
+constructor  = [ "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
 function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" ] ,
                "function" , [ typeParams ] , identifier , parameters , returnType , ( block | ";" ) ;

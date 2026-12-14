@@ -27,6 +27,7 @@ static function main(): i32                // exits with the returned code
 static function main() throws E            // an error is printed, and the program exits with code 1
 static function main(): i32 throws E
 ```
+Any of these can also be `async` (see concurrency.md).
 A panic prints its message and a stack trace, and exits with a non-zero code (see errors.md).
 
 ## Example

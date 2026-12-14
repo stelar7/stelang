@@ -153,14 +153,14 @@ switch (c) {
 ToText: v = 5;
 switch (v) {
 
-    // i32 or "testy"
-    case i32 | "testy": {
-        System.output(v);
+    // an i32 or an i64
+    case i32 | i64: {
+        System.output("an integer: {v}");
     }
 
-    // f64 or "test"
-    case f64 | "test": {
-        System.output(v);
+    // an f32 or an f64
+    case f32 | f64: {
+        System.output("a float: {v}");
     }
 }
 ```
@@ -177,5 +177,8 @@ val b = switch (a) {
     case "test": {
         yield "b value";
     }
-}
+    default: {
+        yield "other";
+    }
+};
 ```

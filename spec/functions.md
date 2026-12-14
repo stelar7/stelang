@@ -42,14 +42,18 @@ sum(0, arr...);   // 6
 ## Modifiers
 A function can have these modifiers, in this order:
 ```
-global    callable from other classes; without it a function is private to its class
-static    belongs to the class, not an instance: called on the class name, and has no `this`
-pure      has no side effects (see below)
+global | protected     visibility: callable from other classes, or from subclasses (see classes.md);
+                       without either, a function is private to its class
+static                 belongs to the class, not an instance: called on the class name, and has no `this`
+open | abstract | override | final override
+                       inheritance (see classes.md)
+pure                   has no side effects (see below)
+async                  returns a Task (see concurrency.md)
 ```
 ```
 class A {
     const five = 5;
-    i32: count;
+    i32: count = 0;
 
     function add(i32: a, i32: b): i32 {          // private
         return a + b;

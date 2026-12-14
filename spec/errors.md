@@ -11,10 +11,10 @@ There are two kinds of failure:
 ## Error types
 An error is an instance of `Error` or a class that extends it.
 ```
-global class ParseError extends Error {
-    i32: line;
+global class SyntaxError extends Error {
+    global i32: line { get; }
 
-    ParseError(text: message, i32: line) {
+    SyntaxError(text: message, i32: line) {
         super(message);
         this.line = line;
     }
@@ -24,7 +24,7 @@ global class ParseError extends Error {
 ```
 .message(): text
 .cause(): Option<Error>   // the error this one wraps
-.wrap(Error): Error       // returns a copy of this error with its cause set
+.wrap(Error): Self        // a copy of this error, of the same type, with its cause set
 ```
 
 ## Result
@@ -125,9 +125,9 @@ In a function that returns a `Result<T, E>` (written either way):
 `throw` is only allowed in a function returning a `Result`.
 ```
 function parseDigit(text: c): i32 throws ParseError {
-    if (c.size() != 1) throw ParseError("expected one character", 0);
+    if (c.size() != 1) throw ParseError("expected one character");
     val d = "0123456789".indexOf(c);
-    if (d < 0) throw ParseError("not a digit: " + c, 0);
+    if (d < 0) throw ParseError("not a digit: {c}");
     return d;
 }
 ```
@@ -135,10 +135,11 @@ function parseDigit(text: c): i32 throws ParseError {
 # Handling errors
 
 ## Handlers
-Handlers are written in three kinds of places:
-- after any expression that gives a `Result`, with `catch`
+Handlers are written in these places:
+- after any expression that gives a `Result`, with `catch`, including after `try` and `return`
 - after any construct that unwraps a `Result` (a condition, a `switch` subject, a loop container), with `else`
 - after any block, with `catch`, for errors thrown out of the block (see [Blocks](#blocks))
+- on a `defer`, as a filter (see [defer](#defer))
 
 So `catch` always handles errors coming from what it follows, and `else (...)` handles the error of
 a construct's own condition or subject.
@@ -271,16 +272,16 @@ IO.parse("log.txt").write("hello") catch {};
 Coverage: **partial**; errors no handler matches are thrown.
 ```
 function parseTwoDigits(text: s): i32 throws ParseError {
-    val a = try parseDigit(s.at(0));
-    val b = try parseDigit(s.at(1));
+    val a = try parseDigit(s.substring(0, 1));
+    val b = try parseDigit(s.substring(1, 2));
     return a * 10 + b;
 }
 
 function loadConfig(text: path): text throws IOError, ParseError {
     val raw = try IO.parse(path).read() catch (NotFoundError: e) {
-        yield "{}";
+        yield "{{}}";
     };
-    // NotFoundError is handled; other IOErrors and ParseErrors are thrown
+    // NotFoundError is handled; other IOErrors are thrown
     ...
 }
 ```
@@ -363,9 +364,9 @@ if (load(path) as config) {
 - Handlers are only allowed after an `if` whose condition is a `Result`.
   In a chain they belong to the last `if`, and `else if` cannot follow a handler:
 ```
-if (parseInt(s) as i) {
+if (s.parseInt() as i) {
     // i is an i64
-} else if (parseFloat(s) as f) {
+} else if (s.parseFloat() as f) {
     // f is an f64
 } else (e) {
     // e is the error from parseFloat
@@ -560,7 +561,7 @@ function <T, E extends Error> orElse(Function<Result<T, Error>>: attempt, T: fal
     // errors other than E are returned
 }
 
-val raw = try orElse<text, NotFoundError>(() -> IO.parse(path).read(), "{}");
+val raw = try orElse<text, NotFoundError>(() -> IO.parse(path).read(), "{{}}");
 ```
 - The rules for handlers apply with `E`'s bound standing in for `E`: a handler `catch (E: e)` cannot match,
   and is a compile error, if `E`'s bound has no class in common with the errors being handled.
@@ -585,21 +586,18 @@ function query(text: sql): Rows throws DbError {
     ...
 }
 ```
-A handler can match a single value, or the whole enum:
+A handler matches the whole enum; use a `switch` to tell the values apart:
 ```
-val rows = query(sql) catch (DbError.TIMEOUT: e) {
-    yield try query(sql);         // try once more
-} catch (DbError.LOCKED: e) {
-    yield Rows.empty();
-} catch (DbError: e) {
-    // e is DbError.GONE: the only value not handled above
-    throw ServiceError("database unavailable").wrap(e);
+val rows = query(sql) catch (DbError: e) {
+    switch (e) {
+        case DbError.TIMEOUT: { yield try query(sql); }       // try once more
+        case DbError.LOCKED:  { yield Rows.empty(); }
+        default:              { throw ServiceError("database unavailable"); }
+    }
 };
 ```
-- A value handler `catch (Enum.VALUE: e)` matches that value only; `e` has the enum's type.
-- Handlers for every value of an enum cover the whole enum.
-- `.wrap(cause)` on an enum error returns a copy carrying the cause.
-  The copy still equals, and matches handlers for, the original value.
+An enum error's values are a fixed set, so they cannot carry a cause: calling `.wrap` on one is a compile error.
+To add a cause, wrap the enum value in a class error instead.
 
 ### Enum.from
 `from` throws `NoMatchError` when no value matches (see classes.md):

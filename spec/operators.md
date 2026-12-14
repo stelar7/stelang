@@ -117,11 +117,7 @@ Assignment is a statement, not an expression: `if (a = b)` is a compile error.
 ```
 condition ? a : b    // a if condition is true, otherwise b
 ```
-The condition follows the truthiness rules in type.md.
-When the condition is a `Result`, the ternary can unwrap it and handle its errors with `catch` (see errors.md):
-```
-val doubled = parse(s) as n ? n * 2 catch (ParseError: e) -1 : 0;
-```
+The condition follows the truthiness rules in type.md. A ternary takes no error handlers.
 Ternaries nest to the right: `a ? b : c ? d : e` is `a ? b : (c ? d : e)`.
 
 ## Precedence
@@ -140,16 +136,22 @@ except assignment, which is right-associative.
 10. <  <=  >  >=  ==  !=  <=>  ===  !== comparison (chainable, see above; `<=>`, `===` and `!==` are not)
 11. &&
 12. ||
-13. ? :                                  ternary (its `catch` handlers belong to it, see errors.md)
-14. catch                                (see errors.md; handlers right after `try`/`assert` belong to them)
+13. ? :                                  ternary
+14. catch                                (see errors.md; handlers right after `try`/`return` belong to them)
 15. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
 ```
 
 ## Operator overloading
-Operators can be defined on your own classes with the following syntax:
+Operators are defined in a class body, with the following syntax. At least one parameter must be of that class.
 ```
-operator + (MyClass: left, OtherClass: right): i32 {
-    return left.some_field + right.other_field;
+global class Money {
+    global i64: cents { get; }
+
+    Money(i64: cents) { this.cents = cents; }
+
+    operator + (Money: left, Money: right): Money {
+        return Money(left.cents + right.cents);
+    }
 }
 ```
 Overloadable: `+ - * / % & | ^ << >>` and unary `- !`.

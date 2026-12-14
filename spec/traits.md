@@ -15,7 +15,7 @@ global trait Shape {
 }
 ```
 - Functions in a trait are `global`: anyone who can see the trait can call them.
-- A trait can also require properties, written without bodies: `global f64: radius { get; }`.
+- A trait can also require properties, written without bodies: `f64: radius { get; }`.
 - A function without a body is required; one with a body is a default.
 - Traits can have generic parameters, like classes: `trait <T> Container { ... }`.
 
@@ -75,21 +75,21 @@ These traits are used by the language itself.
 
 ### Equatable
 ```
-trait <T> Equatable {
+trait <in T> Equatable {
     function equals(T: other): bool;
 }
 ```
-Gives `==` and `!=` (see type.md). Numbers, `bool`, `text`, arrays, `List`, `Map`, `Option`, `Result`
+Gives `==` and `!=` (see type.md). Numbers, `bool`, `text`, arrays, tuples, `List`, `Map`, `Option`, `Result`
 and enums implement it already.
 
 ### Comparable
 ```
-trait <T> Comparable {
+trait <in T> Comparable {
     function compare(T: other): i32;    // negative if this is less, 0 if equal, positive if greater
 }
 ```
-Gives `<=>`, `<`, `<=`, `>` and `>=`, and is used by `sort` and `min`/`max`.
-Numbers and `text` implement it already (`text` compares code points in order).
+Gives `<=>`, `<`, `<=`, `>` and `>=`, and is used by `List.sort()`, `Stream.sorted()`, `Stream.min()` and `Stream.max()` without a comparator.
+Numbers, `text` and tuples implement it already (`text` compares code points in order).
 
 ### Hashable
 ```
@@ -98,6 +98,7 @@ trait Hashable {
 }
 ```
 Required for `Map` keys. Values that are `==` must have the same hash.
+Numbers, `bool`, `text`, enums, arrays, tuples, `Option` and `Result` implement it already.
 
 ### ToText
 ```
@@ -106,8 +107,8 @@ trait ToText {
 }
 ```
 Used by text interpolation and by `+` with a text (see type.md).
-Numbers, `bool`, `text`, enums, arrays, `List`, `Map`, `Option` and `Result` implement it already
-(arrays and lists as `[1, 2, 3]`, enums by their name).
+Numbers, `bool`, `text`, enums, arrays, tuples, `List`, `Map`, `Option` and `Result` implement it already
+(arrays and lists as `[1, 2, 3]`, tuples as `(1, 2)`, enums by their name).
 
 ### Iterable
 ```
@@ -120,8 +121,8 @@ trait <T> Iterator {
 }
 ```
 Anything `Iterable` can be used in a `for (T: x : container)` loop.
-Arrays, `text` (by character), `List`, `Map` (as `(K, V)` tuples, see type.md), and `Stream` implement it already.
+Arrays, `text` (by character), `List`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
 
 ## Operators
-The arithmetic and bitwise operators are defined with `operator` (see operators.md).
+The arithmetic and bitwise operators, and unary `-` and `!`, are defined with `operator` (see operators.md).
 Comparison and equality operators cannot be defined with `operator`; implement `Comparable` and `Equatable` instead.
