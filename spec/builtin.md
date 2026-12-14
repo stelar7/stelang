@@ -3,7 +3,7 @@
 Argument names in these lists: `int` is any integer type, `float` any float type,
 `a...` means any number of arguments.
 
-Functions that can fail return `T!E` (see errors.md); their error type is noted after `!`.
+Functions that can fail are marked with `throws` and their error types (see errors.md).
 Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `ParseError`, `HttpError`.
 
 ## Error
@@ -260,8 +260,8 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `ParseErro
 
 ## Json
 ```
-.parse(text)   !ParseError
-.read(path)    !(IOError | ParseError)
+.parse(text)   throws ParseError
+.read(path)    throws IOError, ParseError
 
 .get(text)
 .set(text, value)
@@ -283,10 +283,10 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `ParseErro
 // Path
 .parse(text)
 
-.write(text)  !IOError
-.write(i8[])  !IOError   // writes the numbers as binary, so 255 is written as the raw byte 11111111
-.read()       !IOError   // the whole file as text
-.open()       !IOError   // a RandomAccessReader
+.write(text)  throws IOError
+.write(i8[])  throws IOError   // writes the numbers as binary, so 255 is written as the raw byte 11111111
+.read()       throws IOError   // the whole file as text
+.open()       throws IOError   // a RandomAccessReader
 
 .parent()
 .resolve(text)
@@ -295,7 +295,7 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `ParseErro
 
 #### RandomAccessReader
 ```
-// every read can fail with !IOError
+// every read throws IOError
 .close()
 .readBoolean()
 .readBytes(int)
@@ -321,7 +321,7 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `ParseErro
 
 .websocket()
 
-// every request above can fail with !HttpError
+// every request above throws HttpError
 
 // URLConnection
 .responseCode()
@@ -427,7 +427,7 @@ FOREVER
 
 ## RegEx
 ```
-.create(text)   !ParseError
+.create(text)   throws ParseError
 RegEx(text)            // with a constant pattern: checked at compile time, not fallible
 
 .groups()
