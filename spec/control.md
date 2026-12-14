@@ -83,6 +83,24 @@ Stops the current iteration, and goes on to the next one
 Exits the loop
 ```
 
+### Labels
+A loop can be given a label, written before it with a colon. `break` and `continue` can then name the loop they apply to,
+so an inner loop can stop or continue an outer one.
+```
+outer: for (i32: row : 0..9) {
+    for (i32: col : 0..9) {
+        if (grid[row][col] == target) {
+            found = (row, col);
+            break outer;            // leaves both loops
+        }
+        if (grid[row][col] < 0) continue outer;   // goes on to the next row
+    }
+}
+```
+- Without a label, `break` and `continue` apply to the innermost loop.
+- A label is only visible inside its loop, and must not repeat the label of an enclosing loop.
+- When `break outer` leaves several loops, the `then` block of each loop it leaves runs, innermost first.
+
 `for` and `while` loops can unwrap `Result`s and handle their errors with `else (Type: e)` after the body (see errors.md).
 
 ### Special keywords after FOR and WHILE

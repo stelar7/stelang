@@ -161,7 +161,7 @@ Math.atan(F: a): F
 Math.atan2(F: y, F: x): F
 Math.hypot(F: a, F: b): F
 
-Math.abs(N: a): N              // N is any number type
+Math.abs(N: a): N              // N extends Numeric (see traits.md)
 Math.ceil(F: a): F
 Math.floor(F: a): F
 Math.round(F: a): F
@@ -387,7 +387,7 @@ HTTP.create(text: url): Url throws ParseError
 ```
 
 ## Vectors
-`N` is any number type.
+`N` extends `Numeric` (see traits.md).
 ```
 Vector2<N>(N: x, N: y)
 Vector3<N>(N: x, N: y, N: z)

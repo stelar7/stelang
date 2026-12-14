@@ -49,6 +49,37 @@ impl Shape for f64 {
 }
 ```
 
+## Trait inheritance
+A trait can extend other traits. Implementing it then requires implementing those too.
+```
+global trait Named {
+    text: name { get; }
+}
+
+global trait Greeter extends Named {
+    function greet(): text {
+        return "hello from {name}";      // Named's members can be used
+    }
+}
+
+impl Named for Robot { text: name { get { return "R2"; } } }
+impl Greeter for Robot { }              // ok: Robot already implements Named
+```
+A type implementing `Greeter` can be used wherever a `Named` is expected.
+
+## Static functions
+A trait can declare `static` functions. They are called on a type, not a value,
+and are useful together with `Self` and generic bounds:
+```
+global trait Default {
+    static function default(): Self;
+}
+
+function <T extends Default> orDefault(Option<T>: value): T {
+    return value ?: T.default();
+}
+```
+
 ## Self
 Inside a trait, `Self` is the type the trait is implemented for.
 It lets a trait talk about "the same type as this one":
@@ -141,6 +172,31 @@ trait <T> Iterator {
 ```
 Anything `Iterable` can be used in a `for (T: x : container)` loop.
 Arrays, `text` (by character), `List`, `Set`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
+
+### Numeric
+```
+trait Numeric extends Equatable<Self>, Comparable<Self>, ToText {
+    static function zero(): Self;
+    static function one(): Self;
+}
+trait Integer extends Numeric, Hashable { }
+trait Float extends Numeric { }
+```
+A type parameter bounded by `Numeric` can use `+`, `-`, `*`, `/` and unary `-` on its values,
+and the comparison operators. `Integer` adds `%`, the bitwise operators and the wrapping operators.
+```
+function <N extends Numeric> sum(N...: values): N {
+    val total = N.zero();
+    for (N: v : values) total += v;
+    return total;
+}
+
+sum(1, 2, 3);        // 6, an i32
+sum(1.5, 2.5);       // 4.0, an f64
+```
+All integer types implement `Integer`, and `f32` and `f64` implement `Float`.
+`Numeric` cannot be implemented by other types: it is only used as a bound.
+Since it uses `Self`, `Numeric` cannot be used as a type on its own (see [Self](#self)).
 
 ## Operators
 The arithmetic and bitwise operators, and unary `-` and `!`, are defined with `operator` (see operators.md).
