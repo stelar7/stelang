@@ -152,10 +152,5 @@ class UseEnum {
 An enum can extend `Error` (or a class extending it); its values are then errors.
 See errors.md.
 
-### Fallible enum values
-The arguments of enum values can use `try`; handlers after the enum body decide what happens when one fails.
-See errors.md.
-
 ### Handlers in classes
-Field and `const` initializers handle their own errors with `catch` or `assert`.
-Handlers after a class's closing brace apply to errors leaving any of its functions and constructors. See errors.md.
+Field and `const` initializers handle their own errors with `catch` or `assert`. See errors.md.

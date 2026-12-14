@@ -5,6 +5,7 @@ Variables declared in a class body are fields. Fields are class private.
 Variables declared inside a function or block are local to that block.
 
 A declaration starts with a type, `val` or `const`.
+Every variable has one type, fixed when it is declared.
 ```
 
 ## Typed
@@ -12,31 +13,33 @@ A declaration starts with a type, `val` or `const`.
 The type is given before the name, separated by `:`
 
 i32: value = 31;
-text: name;          // initialized to null
+text: name;          // declared without a value
 ```
+A variable declared without a value must be assigned before it is read; reading it earlier is a compile error.
+There is no `null` to fill it with: use `Option<T>` for a value that may be missing.
+
+## Inferred
+```
+Variables declared with `val` take their type from their initial value.
+The type cannot change afterwards.
+
+val num = 31;        // an i32
+val txt = "abd";     // a text
+
+num = 1;             // ok
+num = "one";         // compile error: num is an i32
+```
+A `val` must be initialized.
 
 ## Constants
 ```
 Constants are declared with the `const` keyword. The type is inferred from the value.
-A const must be initialized, and its value must be known at compile time.
-A const declared in a class body belongs to the class, not to an instance.
+A const must be initialized, and its value cannot change.
+A const declared in a class body belongs to the class, not to an instance,
+and is initialized when the class is first used.
 
 const num = 31;
 const txt = "abd";
 
-num = 31; // ok, the compiler can prove the value does not change
-num = 1;  // compile error
-```
-
-## Dynamic
-```
-Dynamic variables are declared with the `val` keyword.
-The type is inferred from the value and can change on reassignment.
-
-val num = 31;
-val txt = "abd";
-
-num = 31;    // ok
-num = 1;     // ok
-num = "one"; // ok, num is now text
+num = 1; // compile error
 ```

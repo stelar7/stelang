@@ -23,8 +23,8 @@ global class ParseError extends Error {
 `Error` has:
 ```
 .message(): text
-.cause(): Error       // the error this one wraps, or null
-.wrap(Error): Error   // returns this error with its cause set (a copy, for an enum error)
+.cause(): Option<Error>   // the error this one wraps
+.wrap(Error): Error       // returns a copy of this error with its cause set
 ```
 
 ## Result
@@ -47,7 +47,7 @@ Result.err(error)       // a Result holding an error
 .isOk(): bool
 .isErr(): bool
 .value(): T             // panics if it holds an error
-.error(): E             // null if it holds a value
+.error(): Option<E>
 .valueOr(T): T
 .map(function): Result<U, E>
 ```
@@ -74,6 +74,37 @@ if (!save(data)) {
     System.output("could not save");
 }
 ```
+
+## Option
+There is no `null`. A value that may be missing has the type `Option<T>`: either a value, or nothing.
+```
+Option<i32>: some = Option.of(5);
+Option<i32>: none = Option.empty();
+
+map.get("key")      // an Option<V>
+list.first()        // an Option<T>
+```
+`Option` has:
+```
+Option.of(value)
+Option.empty()
+
+.isPresent(): bool
+.isEmpty(): bool
+.value(): T             // panics if it is empty
+.valueOr(T): T
+.map(function): Option<U>
+```
+An `Option<T>` is unwrapped and handled exactly like a `Result<T, NoValueError>`.
+Everything in this file about `Result` applies to it, with `NoValueError` as the error:
+```
+if (map.get(key) as v) { use(v); } else { System.output("no {key}"); }
+
+val v = map.get(key) catch 0;
+val v = try map.get(key);         // throws NoValueError from the enclosing function
+val v = assert map.get(key);      // panics if empty
+```
+An `Option` is true when it holds a value. Discarding an `Option` is allowed: unlike a `Result`, it is not an error.
 
 ## throws, throw and return
 `throws` is shorthand for a `Result` return type:
@@ -104,13 +135,13 @@ function parseDigit(text: c): i32 throws ParseError {
 # Handling errors
 
 ## Handlers
-Handlers can be written anywhere an error can occur:
+Handlers are written in three kinds of places:
 - after any expression that gives a `Result`, with `catch`
 - after any construct that unwraps a `Result` (a condition, a `switch` subject, a loop container), with `else`
 - after any block, with `catch`, for errors thrown out of the block (see [Blocks](#blocks))
 
 So `catch` always handles errors coming from what it follows, and `else (...)` handles the error of
-a construct's own condition or subject. A construct added to the language later takes handlers the same way.
+a construct's own condition or subject.
 
 | Handler                                       | Matches                                              |
 |-----------------------------------------------|------------------------------------------------------|
@@ -139,16 +170,16 @@ The default follows from what the construct does with the `Result`:
 |-----------|------------------------------------------|-----------------------------------------------------------------|------------------|
 | Full      | constructs that must give a value        | not possible: the handlers must cover every type in `E`         | allowed          |
 | Optional  | statements that test or unwrap a `Result`| with no handlers the error is skipped; with any, they must cover every type in `E` | allowed |
-| Partial   | constructs that pass errors on           | is passed on: thrown, returned, or panicked                     | not allowed, except on blocks |
+| Partial   | constructs that pass errors on           | is thrown or returned                                           | not allowed, except on blocks |
 
 | Construct                                    | Coverage |
 |----------------------------------------------|----------|
-| `catch`, ternary, `switch` expression, `Result`s inside `defer` | full |
+| `catch`, `switch` expression, `Result`s inside `defer` | full |
 | `if`, `while`, `for`, `switch` statement     | optional |
-| `try`, `return`, `assert`                    | partial  |
-| enum value arguments (errors no handler matches panic) | partial, untyped allowed |
-| class handlers (see [Classes](#classes))     | partial, untyped allowed |
+| `try`, `return`                              | partial  |
 | blocks, including lambda block bodies       | partial  |
+
+Handlers can only be written in the places listed here. `assert`, ternaries, enums and class bodies take no handlers.
 
 For partial coverage, an error that is passed on by being thrown must be accepted by the enclosing function's error type.
 
@@ -293,16 +324,11 @@ The enclosing function's error type must accept it.
 
 ### Asserting a Result
 `assert` on a `Result` gives its value. If it holds an error, the program panics with that error's message.
-Coverage: **partial**; errors no handler matches panic.
+`assert` takes no handlers; to recover from some errors, use `catch` first.
 ```
 val config = assert loadConfig(path);
-
-val config = assert loadConfig(path) catch (NotFoundError: e) {
-    yield defaultConfig();
-};
-// a missing file gives the default; any other error panics
 ```
-`assert` unwraps the first `Result` in the chain after it, and its handlers belong to it, the same as for `try`.
+`assert` unwraps the first `Result` in the chain after it, the same as `try`.
 
 The second argument works for a `Result` too.
 A text replaces the panic message; an `Error` is thrown instead, with the original error as its cause:
@@ -310,26 +336,6 @@ A text replaces the panic message; an `Error` is thrown instead, with the origin
 val config = assert(loadConfig(path), "cannot start without a config");
 val config = assert(loadConfig(path), StartupError("cannot load config"));
 ```
-
-## Ternary
-A ternary whose condition is a `Result` unwraps it like `if`: `as` names the value,
-and the error is handled with `catch` handlers in place of `: value`. Coverage: **full**.
-In a ternary a handler's body is an expression (or `throw error`), not a block, and needs no `yield`.
-```
-val doubled = parse(s) as n ? n * 2 catch (ParseError: e) -e.line catch (IOError: e) 0;
-
-// an untyped handler, with or without an alias
-val doubled = parse(s) as n ? n * 2 catch (e) e.message().size();
-val doubled = parse(s) as n ? n * 2 catch 0;
-
-// `: value` is the same as a final `catch value`
-val doubled = parse(s) as n ? n * 2 : 0;
-val doubled = parse(s) as n ? n * 2 catch (ParseError: e) -1 : 0;
-```
-- `as` follows the rules of `if`: it is only allowed when the whole condition is a `Result`.
-- The `catch` handlers after the true branch belong to the ternary, not to the branch.
-  If the true branch is itself a `Result` to catch, wrap it in parentheses:
-  `r as n ? (f(n) catch 0) catch (e) -1`.
 
 ## if
 `as` in the condition names the value; the handlers after the `if` body handle the error.
@@ -421,7 +427,7 @@ When the subject of a `switch` is a `Result`, the cases match its value and the 
 On an error no case runs, not even `default`.
 
 Coverage: **optional** for a `switch` statement, **full** for a `switch` expression
-(otherwise an error would silently give `null`).
+(otherwise an error would leave the switch without a value).
 ```
 switch (parseDigit(c) as d) {
     case 0: { System.output("zero"); }
@@ -592,7 +598,7 @@ val rows = query(sql) catch (DbError.TIMEOUT: e) {
 ```
 - A value handler `catch (Enum.VALUE: e)` matches that value only; `e` has the enum's type.
 - Handlers for every value of an enum cover the whole enum.
-- An enum error's values are constants, so `.wrap(cause)` returns a copy carrying the cause.
+- `.wrap(cause)` on an enum error returns a copy carrying the cause.
   The copy still equals, and matches handlers for, the original value.
 
 ### Enum.from
@@ -601,23 +607,6 @@ val rows = query(sql) catch (DbError.TIMEOUT: e) {
 val color = Color.from(input) catch Color.BLACK;
 val color = try Color.from(input);
 ```
-
-### Fallible enum values
-The arguments of an enum value can use `try`. Handlers after the enum's closing brace handle those errors.
-Enum values are created when the enum is first used.
-```
-enum Icon {
-    SAVE(try Image.load("icons/save.png")),
-    OPEN(try Image.load("icons/open.png"));
-
-    Icon(Image: image);
-} catch (NotFoundError: e) {
-    yield Image.blank();          // used in place of the failed try
-}
-```
-- A handler can `yield` a value to use in place of the `try` expression that failed. Its type must match that expression.
-- A handler cannot `return` or `throw`, since there is no function to leave; it can `panic`.
-- Untyped handlers are allowed. An error no handler matches panics, with a message naming the enum value.
 
 ## Classes
 ### Fallible constructors
@@ -656,29 +645,6 @@ global class Theme {
 - A field initializer can also use `try` if every constructor of the class can fail with that error:
   the error is then thrown from the constructor. `try` in a `const` initializer is a compile error.
 
-### Class handlers
-Handlers after a class's closing brace apply to errors leaving any of the class's functions and constructors.
-They run after a function's own handlers, for errors those did not handle.
-They do not apply to initializers.
-```
-global class UserService {
-    global function find(i32: id): User throws ServiceError {
-        return try db.query("...", id).first();
-    }
-
-    global function rename(i32: id, text: name) throws ServiceError {
-        try db.update("...", id, name);
-    }
-} catch (DbError: e) {
-    throw ServiceError("database failure").wrap(e);
-}
-```
-- A class handler must `return`, `throw` or `panic`, and be valid in every function it applies to:
-  a `throw` must be accepted by each function's error type, and a `return value` must match each function's return type.
-- Errors a class handler handles do not need to be in a function's error type:
-  in the example, `find` can `try` a query that throws `DbError` while declaring only `ServiceError`.
-- Errors no handler matches leave the function as usual.
-
 ## Lambdas
 A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,
 its return type is inferred as a `Result` of those errors.
@@ -690,10 +656,9 @@ Handlers work in lambdas as everywhere else:
 - In an expression body, handlers belong to the expression, by the rules of that expression:
 ```
 val parse = (text: s) -> parseDigit(s) catch 0;                   // Function<text, i32>
-val parse = (text: s) -> try loadDigit(s) catch (NotFoundError: e) 0;
+val parse = (text: s) -> try loadDigit(s) catch (NotFoundError: e) { yield 0; };
 // NotFoundError is handled; other errors make it a Function<text, Result<i32, IOError | ParseError>>
 ```
-  As in a ternary, a handler on an expression body is an expression, not a block, and needs no `yield`.
 - A block body is a block: its handlers come after the closing brace and must `return` or `throw`,
   like the handlers on a function body:
 ```
@@ -716,9 +681,9 @@ panic("unreachable");
 Built-in operations panic on:
 - array index out of range
 - integer division or remainder by 0
-- accessing a member of `null`
+- `.value()` on a `Result` holding an error, or on an empty `Option`
 - a failed `assert`, unless it was given an `Error` to throw
-- an error in `assert` on a `Result` that no handler matches
+- `assert` on a `Result` holding an error, or an empty `Option`
 
 If the program's entry function throws an error, the error's message is printed
 and the program ends with exit code 1.

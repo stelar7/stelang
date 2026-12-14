@@ -18,8 +18,8 @@ if (x < y < z)
 const o = object();
 if (o)
 
-const n = null;
-if (!n)
+const items = List.of(1, 2);
+if (items.first() as first)     // an Option, see errors.md
 
 // unwrap a Result (see errors.md)
 if (parse(s) as num) {}
@@ -172,7 +172,7 @@ after the cases handle its error (see errors.md).
 ### switch as an expression
 A switch can be used as a value. A case gives its value with `yield`.
 `return` inside a case always returns from the enclosing function.
-If no case yields, the value is `null` (this includes the implicit default).
+A switch expression must have a `default` case, or cases that cover every possible value (such as every value of an enum), so that it always yields a value.
 ```
 val b = switch (a) {
     case "test": {

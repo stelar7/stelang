@@ -1,15 +1,19 @@
 # Types
 
-## Primitives
+## Overview
 ```
 i8  i16  i32  i64     signed integers
+u8  u16  u32  u64     unsigned integers
 f32  f64              floating point
 bool
 text
-null
 T[]                   array of T
-Result<T, E>          a T or an error E (see errors.md)
+Option<T>             a T, or nothing (see errors.md)
+Result<T, E>          a T, or an error E (see errors.md)
+Function<A..., R>     a function or lambda (see functions.md)
+void                  no value; only used as a return type or type argument
 ```
+There is no `null`. A value that may be missing is an `Option<T>`.
 
 ## Comments
 ```
@@ -19,7 +23,7 @@ Result<T, E>          a T or an error E (see errors.md)
    comment */
 ```
 
-### text
+## text
 ```
 "this is some text"
 
@@ -34,10 +38,33 @@ that only ends after the quotes
 Escapes in single-line text: `\n \t \r \\ \" \0 \u{1F600}`.
 Multiline text is raw: no escapes are processed.
 
-### Integers
+There is no separate character type: a character is a `text` of size 1.
+`size()` and indexes count Unicode code points.
+
+### Building text
+Values can be put into text in two ways. Both use the `ToText` trait (see traits.md).
+
+**Interpolation**: an expression in `{ }` inside a text literal is converted to text and inserted.
+Write `{{` and `}}` for literal braces. This works in single-line and multiline text.
 ```
-Integers are signed two's complement numbers of the width in their name:
-i8 (8 bits), i16, i32, i64.
+val n = 3;
+"count: {n}"            // "count: 3"
+"next: {n + 1}"         // "next: 4"
+"{{n}}"                 // "{n}"
+```
+
+**`+`**: when one side of `+` is a `text`, the other side is converted to text.
+```
+"count: " + n           // "count: 3"
+n + " items"            // "3 items"
+1 + 2 + " items"        // "3 items": evaluated left to right, 1 + 2 happens first
+```
+Using a value whose type does not implement `ToText` in either form is a compile error.
+
+## Integers
+```
+Signed integers are two's complement numbers: i8 (8 bits), i16, i32, i64.
+Unsigned integers have no sign: u8 (0 to 255), u16, u32, u64.
 An integer literal without other type information is an i32;
 if it does not fit in an i32 it is an i64.
 ```
@@ -63,12 +90,24 @@ if it does not fit in an i32 it is an i64.
 
 0b1000000 // 64
 0b00000001000000 // 64
+
+// a suffix gives the type
+255u8
+-1i64
 ```
 
-Integers are never converted implicitly between widths if the value could be lost:
-`i32` to `i64` is implicit, `i64` to `i32` requires a cast.
+### Conversions
+Integers convert implicitly only when every value fits:
+`i32` to `i64`, `u8` to `i16` or `u16`, and any integer to an `f64` if it has at most 32 bits.
+Other conversions are written by calling the type:
+```
+i32(x)              // wraps if x does not fit (keeps the low bits), truncates floats toward zero
+i32.checked(x)      // an Option<i32>: empty if x does not fit, or is NaN or infinite
+u8(300)             // 44
+u8.checked(300)     // empty
+```
 
-### Floats
+## Floats
 ```
 Floats are IEEE 754 numbers: f32 (single precision) and f64 (double precision).
 A float literal is an f64 unless the context requires an f32.
@@ -80,32 +119,46 @@ A float literal is an f64 unless the context requires an f32.
 86546412.6549684316574
 ```
 
-### bool
+## bool
 ```
-A truthy or falsy value. Any value can be used where a bool is expected:
+true
+false
+```
+Any value can be used where a `bool` is expected:
 
+```
 TRUE;
 - true
 - Any number greater than 0
-- Any object that is not null (including empty text and empty arrays),
-  except a Result holding an error
-- A Result holding a value (whatever the value is)
+- An Option holding a value, or a Result holding a value (whatever the value is)
+- Any other value (including empty text and empty arrays)
 
 FALSE;
 - false
 - Any number 0 or below (including -0.0)
 - NaN
-- null
+- An empty Option
 - A Result holding an error
 ```
 
-### null
+## Equality
+`==` and `!=` compare values, using the `Equatable` trait (see traits.md):
+- numbers, `bool` and `text` compare by value
+- arrays, `List`, `Map`, `Option` and `Result` compare their contents with `==`
+- enum values are equal only to themselves
+- a class can be compared with `==` only if it implements `Equatable`; otherwise it is a compile error
+
+`===` and `!==` compare identity: whether two references are the same object.
+They are only allowed on class instances and arrays.
 ```
-Special value denoting emptiness;
-null
+val a = Point(1, 2);
+val b = Point(1, 2);
+a == b     // true, if Point implements Equatable by comparing x and y
+a === b    // false: two different objects
+a === a    // true
 ```
 
-### Array
+## Arrays
 ```
 //  [1, 2, 3]
 val     arr = [1, 2, 3];
@@ -125,10 +178,12 @@ arr[-1]
 // second last element
 arr[-2]
 ```
-Indexing outside `-size .. size - 1` panics (see errors.md).
+Indexing with `[]` outside `-size .. size - 1` panics (see errors.md).
+Use `.get(index)` for an `Option` instead.
 
 Arrays have:
 ```
 .size(): i32
+.get(i32): Option<T>
 .asList(): List<T>
 ```
