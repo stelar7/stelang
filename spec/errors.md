@@ -276,10 +276,30 @@ val config = IO.parse("config.json").read() catch (NotFoundError: e) {
     throw ConfigError("cannot read config").wrap(e);
 };
 
+// an untyped handler gets every error not handled before it
+val config = IO.parse("config.json").read() catch (NotFoundError: e) {
+    yield "{}";
+} catch (e) {
+    // e is IOError | ParseError
+    throw ConfigError("cannot read config").wrap(e);
+};
+
+// a fallback value can also end a list of handlers
+val config = IO.parse("config.json").read() catch (ParseError: e) {
+    System.output("bad config: " + e.message());
+    yield "{}";
+} catch "";
+
 // for a Result<void, E>, an empty handler ignores the error
 IO.parse("log.txt").write("hello") catch {};
 ```
-The handlers must cover every type in `E`, otherwise it is a compile error.
+Handlers follow the same rules as the `else` handlers in `if`:
+- They are tested in order and the first matching one runs.
+- A typed handler `catch (Type: e)` matches that type and its subclasses.
+- An untyped handler `catch (e)` has the type `E`, narrowed to the types not handled before it.
+- Together they must cover every type in `E`, unless the last one is untyped: `catch (e) { }`, `catch { }` or a fallback value.
+- A typed handler that cannot match (its type is not in `E`) is a compile error.
+- Nothing can follow an untyped handler.
 
 ```
 val r = parseDigit(c);
