@@ -1,0 +1,137 @@
+# Memory and concurrency
+
+## Memory
+Memory is managed by a garbage collector. An object lives as long as it can be reached from a running
+function, a `const`, or another living object, and is freed some time after that. Cycles are collected too.
+There is no way to free an object by hand, and no finalizers.
+
+Resources other than memory (files, connections) are not closed by the garbage collector:
+close them explicitly, usually with `defer` (see errors.md).
+
+Variables captured by a lambda live as long as the lambda (see functions.md).
+
+## Two models
+The language has two ways to do several things at once:
+- **async/await**, for waiting on input and output (network, files, timers) without blocking.
+  Async code runs on one thread, so it has no data races.
+- **threads and channels**, for running work in parallel on several processor cores.
+  Threads share no mutable state; they communicate by sending values through channels.
+
+`Task.spawn` connects the two: it runs work on another thread and gives a `Task` that async code can `await`.
+
+# async and await
+
+## Async functions
+A function marked `async` returns a `Task<T>`: a value that will be ready later.
+The return type is written as the value's type; `async` adds the `Task`.
+```
+async function fetchText(text: url): text throws HttpError {
+    val address = HTTP.create(url) catch (e) { throw HttpError("bad url: {e.message()}"); };
+    val response = try await address.getAsync();
+    return response.text();
+}
+// fetchText returns a Task<Result<text, HttpError>>
+```
+Calling an async function starts it and returns its `Task` at once.
+
+## await
+`await` waits for a `Task` and gives its value. It can only be used in an `async` function.
+While waiting, other tasks on the same thread run.
+```
+async function sizes(text...: urls): i32[] throws HttpError {
+    val tasks = urls.asList().map(u -> fetchText(u));     // all requests start now
+    val results = await Task.all(tasks);                  // wait for all of them
+    val sizes = List.empty<i32>();
+    for (Result<text, HttpError>: r : results) {
+        sizes.add((try r).size());
+    }
+    return sizes.asArray();
+}
+```
+- `await` binds like `try`: `try await f()` waits for the task, then unwraps the `Result` it holds.
+- A `Task` must be awaited, returned, or passed on; discarding one is a compile error, like a `Result`.
+  To start a task and not wait for it, call `.detach()` on it.
+
+## The event loop
+Each thread runs an event loop. An async function runs on the event loop of the thread that called it,
+and only gives up the thread at an `await`. So between two `await`s, no other code on that thread runs,
+and async code on one thread needs no locks.
+
+Callbacks, such as `WebSocket.onMessage`, also run on the event loop of the thread that registered them.
+
+The program's `main` can be `async`; the program then ends when `main`'s task finishes.
+
+## Cancellation
+`task.cancel()` asks a task to stop. The task stops at its next `await`, which then gives a `CancelledError`.
+Its `defer` blocks run as usual.
+
+# Threads and channels
+
+## Threads
+`Thread.start` runs a lambda on a new thread and returns a `Thread<T>`.
+`join()` waits for it to finish and gives the lambda's result.
+```
+val worker = Thread.start(() -> countPrimes(0, 1_000_000));
+val other = countPrimes(1_000_000, 2_000_000);
+val total = worker.join() + other;
+```
+
+## Sharing
+Threads do not share mutable state. A lambda given to `Thread.start` captures its variables by **copy**, not by reference,
+and every captured value must be `Sendable`. Values sent through a channel must be `Sendable` too.
+
+A type is `Sendable` if it cannot be changed, or is made to be shared:
+- numbers, `bool`, `text`, enum values
+- tuples, `Option`, `Result` and arrays of `Sendable` values, when the arrays are not changed after being sent
+- classes whose fields and properties are all read-only and `Sendable`
+- `Channel`, `Mutex`, `Atomic` and `Thread`
+
+The compiler checks this; sending anything else is a compile error.
+
+## Channels
+A `Channel<T>` passes values from one thread to another, in order.
+```
+val lines = Channel<text>();
+
+Thread.start(() -> {
+    for (text: line : IO.parse(path).lines()) {
+        lines.send(line);
+    } else (e) {
+        System.error("cannot read {path}: {e.message()}");
+    }
+    lines.close();
+});
+
+for (text: line : lines) {      // receives until the channel is closed
+    System.output(line);
+}
+```
+- `send` waits while the channel is full; `receive` waits while it is empty.
+- `receive()` gives an `Option`: empty once the channel is closed and drained.
+- A channel is `Iterable`, so a `for` loop receives until it is closed.
+- `Channel<T>(i32: capacity)` sets how many values it holds before `send` waits; the default is 0,
+  so each `send` waits for a `receive`.
+
+## Mutex and Atomic
+When threads must share one changing value, wrap it in a `Mutex<T>` or, for numbers and `bool`, an `Atomic<T>`.
+```
+val counter = Mutex(Map.empty<text, i32>());
+
+counter.lock(map -> {           // only one thread at a time runs this
+    map.put("hits", map.getOr("hits", 0) + 1);
+});
+
+val hits = Atomic(0);
+hits.add(1);
+```
+The value inside a `Mutex` can only be reached inside `lock`.
+
+## Connecting the two
+`Task.spawn` runs a lambda on a thread from a shared pool and returns a `Task`, so async code can await parallel work.
+The lambda follows the same `Sendable` rules as `Thread.start`.
+```
+async function checksum(text: path): u64 throws IOError {
+    val bytes = try await IO.parse(path).readBytesAsync();
+    return await Task.spawn(() -> hash(bytes));      // hashed on another core; this thread stays free
+}
+```

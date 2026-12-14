@@ -25,6 +25,7 @@ HttpError extends Error
 ArgumentError extends Error
 NoMatchError extends Error     no enum value matches (see classes.md)
 NoValueError extends Error     an empty Option was unwrapped with try (see errors.md)
+CancelledError extends Error   an awaited task was cancelled (see concurrency.md)
 Never                          no errors (see errors.md)
 ```
 ```
@@ -429,3 +430,40 @@ Crypto.Caesar.decode(text: input, i32: shift): text
 Crypto.Vigenere.encode(text: input, text: key): text
 Crypto.Vigenere.decode(text: input, text: key): text
 ```
+
+## Concurrency
+See concurrency.md.
+```
+// Task<T>
+Task.all(List<Task<T>>: tasks): Task<List<T>>     // waits for all
+Task.any(List<Task<T>>: tasks): Task<T>           // the first to finish; the rest are cancelled
+Task.sleep(Duration: d): Task<void>
+Task.spawn(Function<T>: work): Task<T>            // runs work on a thread pool; captures must be Sendable
+.cancel()
+.isDone(): bool
+.detach()                                         // lets the task run without being awaited
+
+// Thread<T>
+Thread.start(Function<T>: work): Thread<T>
+.join(): T
+
+// Channel<T>
+Channel<T>()                                      // unbuffered
+Channel<T>(i32: capacity)
+.send(T: value)                                   // panics if the channel is closed
+.receive(): Option<T>                             // empty once closed and drained
+.close()
+
+// Mutex<T>
+Mutex<T>(T: value)
+.lock(Function<T, R>: critical): R
+
+// Atomic<T>, for integers and bool
+Atomic<T>(T: value)
+.get(): T
+.set(T: value)
+.add(T: amount): T                                // returns the new value
+.compareAndSet(T: expected, T: value): bool
+```
+Every IO and HTTP function that waits for input or output has an `Async` version that returns a `Task`:
+`readAsync()`, `readBytesAsync()`, `writeAsync(...)`, `getAsync()`, `postAsync(...)` and so on.
