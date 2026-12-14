@@ -17,6 +17,7 @@ class MyClass {
 A constructor is declared with the class name and has no return type.
 A class without a constructor gets a default one without parameters.
 An instance is created by calling the class name.
+A constructor can fail with `throws`; calling it then gives a `Result` (see errors.md).
 ```
 class Point {
     i32: x;
@@ -154,3 +155,7 @@ See errors.md.
 ### Fallible enum values
 The arguments of enum values can use `try`; handlers after the enum body decide what happens when one fails.
 See errors.md.
+
+### Handlers in classes
+Field and `const` initializers can use `try`, and handlers after a class's closing brace
+apply to its initializers and to errors leaving any of its functions. See errors.md.

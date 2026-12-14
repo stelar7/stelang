@@ -290,6 +290,7 @@ Built-in errors: `Error`, `IOError`, `NotFoundError extends IOError`, `EndOfFile
 .asFloat()
 .asBool()
 .asArray()
+.asMap()
 
 .toText()
 

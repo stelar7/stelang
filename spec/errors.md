@@ -147,6 +147,7 @@ The default follows from what the construct does with the `Result`:
 | `if`, `while`, `for`, `switch` statement     | optional |
 | `try`, `return`, `assert`                    | partial  |
 | enum value arguments (errors no handler matches panic) | partial, untyped allowed |
+| class handlers (see [Classes](#classes))     | partial, untyped allowed |
 | blocks, including lambda block bodies       | partial  |
 
 For partial coverage, an error that is passed on by being thrown must be accepted by the enclosing function's error type.
@@ -617,6 +618,73 @@ enum Icon {
 - A handler can `yield` a value to use in place of the `try` expression that failed. Its type must match that expression.
 - A handler cannot `return` or `throw`, since there is no function to leave; it can `panic`.
 - Untyped handlers are allowed. An error no handler matches panics, with a message naming the enum value.
+
+## Classes
+### Fallible constructors
+A constructor can fail like a function. Calling it gives a `Result` of the new instance.
+```
+global class Config {
+    Map<text, text>: values;
+
+    Config(text: path) throws IOError, ParseError {
+        val raw = try IO.parse(path).read();
+        values = try Json.parse(raw).asMap();
+    }
+}
+
+val config = try Config(path);                 // a Config
+val config = Config(path) catch (NotFoundError: e) {
+    yield Config.defaults();
+} catch (e) {
+    throw StartupError("bad config").wrap(e);
+};
+```
+A constructor that calls a fallible `super(...)` must handle it like any other call: `try super(...)`.
+
+### Fallible initializers
+Field and `const` initializers can use `try`:
+```
+global class Theme {
+    const ICON = try Image.load("icons/app.png");
+    Image: background = try Image.load("images/bg.png");
+    ...
+}
+```
+- A `const` is initialized when the class is first used. A field is initialized when an instance is created, before the constructor body runs.
+- In a fallible constructor, an error from a field initializer that no class handler handles is thrown from the constructor.
+- Otherwise (a `const`, or a constructor that cannot fail) an unhandled error panics, with a message naming the field.
+
+### Class handlers
+Handlers after a class's closing brace apply to the whole class: to its initializers, and to errors leaving
+any of its functions or constructors. They run after a function's own handlers, for errors those did not handle.
+```
+global class UserService {
+    const DEFAULT_AVATAR = try Image.load("avatar.png");
+
+    global function find(i32: id): User throws ServiceError {
+        return try db.query("...", id).first();
+    }
+
+    global function rename(i32: id, text: name) throws ServiceError {
+        try db.update("...", id, name);
+    }
+} catch (NotFoundError: e) {
+    yield Image.blank();                                    // for DEFAULT_AVATAR
+} catch (DbError: e) {
+    throw ServiceError("database failure").wrap(e);         // for find and rename
+}
+```
+What a handler applies to depends on how it ends:
+- `yield value` replaces a failed `try` in an initializer, as with [fallible enum values](#fallible-enum-values); such a handler only applies to initializers.
+- `throw` or `return` leave a function; such a handler only applies to functions and constructors.
+  It must be valid in every function it applies to: a `throw` must be accepted by each function's error type,
+  and a `return value` must match each function's return type.
+- `panic` is valid everywhere.
+- A handler with several ways to end applies only where all of them are valid.
+
+Because class handlers are checked against every function, errors they handle do not need to be in a function's error type:
+in the example, `find` can `try` a query that throws `DbError` while declaring only `ServiceError`.
+Errors no handler matches leave the function as usual, or panic in an initializer.
 
 ## Lambdas
 A lambda can fail like a function: if errors can leave its body through `try`, `throw` or a `Result` it returns,
