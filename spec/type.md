@@ -273,6 +273,8 @@ type Cell = i64 | f64 | text;           // a named union
 Cell[]: row = [1, 2.5, "x"];
 (i32 | text)[]: ids = [1, "two"];       // parentheses group a union
 ```
+An integer literal given to a union becomes its integer member (`1` in a `Cell` is an `i64`).
+With several integer members it is a compile error; add a suffix: `1i32`. A float literal likewise needs exactly one float member.
 - A value of any member type can be used where the union is expected. A union of errors (`ParseError | IOError`, see errors.md) is the same feature.
 - Only what every member has can be used directly: a function of a trait that every member implements, such as `toText()`,
   or `==` if every member is `Equatable`. Anything else needs narrowing first.
@@ -295,10 +297,10 @@ function describe(Cell: c): text {
 ## Type aliases
 `type` gives another name to a type. The alias and the type are the same, and can be mixed freely:
 ```
-type Handler = Function<Request, Result<Response, HttpError>>;
+type Handler = Function<Request, Response>;
 type <T> Pair = (T, T);
 
-Handler: h = req -> Response.ok();
+Handler: h = req -> render(req);
 Pair<i32>: p = (1, 2);
 ```
 `distinct type` makes a new type with the same values, which does not mix with the original:

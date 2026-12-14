@@ -151,6 +151,7 @@ generate function naturals(): u64 {
 
 ### Async generators
 An `async generate function` can `await` between values. Calling it gives an `AsyncIterable<T>` (see traits.md),
+or an `AsyncIterable<Result<T, E>>` if it `throws E`, like a generator that can fail,
 which is read with `for await`, in an `async` function or `async test`:
 ```
 async generate function pages(text: base): text throws HttpError, ParseError {

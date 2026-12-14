@@ -25,6 +25,7 @@ global class SyntaxError extends Error {
 .message(): text
 .cause(): Option<Error>   // the error this one wraps
 .wrap(Error): Self        // a copy of this error, of the same type, with its cause set
+.suppressed(): Error[]    // errors from closing `use` values while this one was leaving (see use)
 ```
 
 ## Result
@@ -98,7 +99,7 @@ Option.empty()
 An `Option<T>` is unwrapped and handled exactly like a `Result<T, NoValueError>`.
 Everything in this file about `Result` applies to it, with `NoValueError` as the error:
 ```
-if (map.get(key) as v) { use(v); } else { System.output("no {key}"); }
+if (map.get(key) as v) { handle(v); } else { System.output("no {key}"); }
 
 val v = map.get(key) catch 0;
 val v = try map.get(key);         // throws NoValueError from the enclosing function
@@ -357,7 +358,7 @@ if (parse(s) as n) {
 }
 
 if (load(path) as config) {
-    use(config);
+    apply(config);
 } else (NotFoundError: e) {
     useDefaults();
 } else (e) {

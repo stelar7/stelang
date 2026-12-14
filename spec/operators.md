@@ -171,6 +171,7 @@ Assignment is a statement, not an operator (see below).
 
 ## Operator overloading
 Operators are defined in a class body, with the following syntax. At least one parameter must be of that class.
+Operators have no visibility modifier: they can be used wherever their class is visible.
 ```
 global class Money {
     global i64: cents { get; }

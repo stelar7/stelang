@@ -254,7 +254,7 @@ Arrays, `text` (as `char`s), `List`, `Set`, `Map` (as `(K, V)` tuples, see type.
 ### AsyncIterable
 ```
 trait <out T> AsyncIterable {
-    function iterator(): AsyncIterator<T>;
+    function asyncIterator(): AsyncIterator<T>;      // not iterator(): a Channel is Iterable too
 }
 
 trait <out T> AsyncIterator {

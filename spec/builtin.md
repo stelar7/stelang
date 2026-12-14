@@ -15,6 +15,10 @@ Type.name(params): R      called on the type:      List.of(1, 2)
 - Every built-in error class has a constructor taking a message: `ParseError("bad input")`.
 - `predicate` is a `Function<T, bool>`, `mapper` a `Function<T, U>`, `comparator` a `Function<T, T, i32>`,
   `action` a `Function<T, void>` and `supplier` a `Function<T>`.
+- Built-in functions are `pure` (see functions.md) unless they do input or output, use time, randomness or threads,
+  or change the object they are called on (such as `List.add`). Functions that take a `Function` (`map`, `filter`, `reduce`, ...)
+  are pure when the function given is pure. Iterating a collection in a `for` loop is allowed in a pure function.
+- Static functions of a generic type take the type's arguments after the function name: `List.empty<i64>()`, `Map.empty<text, i32>()`.
 
 ## Errors
 ```
@@ -238,7 +242,8 @@ total(List.of(1.5, 2.5));                            // a List<f64> is a ReadLis
 - A view has every function of its collection that does not change it: `get`, `[]` reads and slices, `first`, `size`,
   `contains`, `filter`, `map`, `asList` and so on. Functions that change it (`add`, `put`, `remove`, `[]=`, ...) are missing.
 - Views are covariant (`out`), so a `ReadList<Circle>` can be passed as a `ReadList<Shape>`.
-  Functions that only compare with a `T` (`contains`, `indexOf`, `hasValue`) are allowed despite `out`.
+  Functions that only read a `T` and never store it are allowed despite `out`: `contains`, `indexOf`, `hasValue`, `getOr`,
+  `containsAll`, and the set operations (`union`, `intersection`, `difference`, `isSubsetOf`).
 - A view does not copy: whoever holds the `List` itself can still change it, and the view sees the change.
   For a copy that cannot change, use `.asList()` and keep it private, or a data class.
 - A view is `Sendable` only if nothing can change the collection behind it; the compiler cannot know this, so views are not `Sendable`.
@@ -272,7 +277,7 @@ list[a..b], list[..b], list[a..]: List<T> // a slice: a new List (see type.md)
 .forEach(action)
 .reduce(U: start, Function<U, T, U>: combine): U
 .distinct(): List<T>
-.sort(comparator): List<T>
+.sort(comparator): List<T>                // a sorted copy; the list itself is unchanged
 .sort(): List<T>                          // T must be Comparable
 .sublist(i32: start, i32: end): List<T>   // end is exclusive
 
@@ -403,7 +408,7 @@ global data class User(text: name, i32: age, @json("e-mail") Option<text>: email
 impl ToJson for User;
 impl FromJson for User;
 
-val u = try Json.parse("{\"name\": \"Ada\", \"age\": 36}").as<User>();   // email is empty
+val u = try (try Json.parse("{{\"name\": \"Ada\", \"age\": 36}}")).as<User>();   // email is empty
 Json.from(u).toText();     // {"name": "Ada", "age": 36, "e-mail": null}
 ```
 - Each field is an object member with the field's name, or the name in `@json("...")`.

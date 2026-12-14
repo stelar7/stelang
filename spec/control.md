@@ -227,8 +227,8 @@ switch (point) {
 - A pattern can be followed by a **guard**, `if condition`: the case only matches if the condition is also true.
   The guard can use the pattern's variables.
 - Variables from a pattern are in scope in the guard and the case's block.
-- A switch is checked for coverage: over an enum, every value must be covered (guarded cases do not count),
-  unless there is a `default`. A switch expression must always be covered (see "switch as an expression" below).
+- A switch is checked for coverage: over an enum, every value must be covered, and over a union every member type
+  (guarded cases do not count), unless there is a `default`. A switch expression must always be covered (see "switch as an expression" below).
 - A case that can never match, because earlier cases cover everything it would match, is a compile error.
 
 When the subject is a `Result`, the cases match its value and `else (Type: e)` handlers

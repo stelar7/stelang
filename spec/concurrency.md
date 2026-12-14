@@ -6,7 +6,7 @@ function, a `const`, or another living object, and is freed some time after that
 There is no way to free an object by hand, and no finalizers.
 
 Resources other than memory (files, connections) are not closed by the garbage collector:
-close them explicitly, usually with `defer` (see errors.md).
+close them explicitly, usually with `use` or `defer` (see errors.md).
 
 Variables captured by a lambda live as long as the lambda (see functions.md).
 
@@ -23,6 +23,7 @@ The language has two ways to do several things at once:
 
 ## Async functions
 A function marked `async` returns a `Task<T>`: a value that will be ready later.
+(An `async generate function` is the exception: it gives an `AsyncIterable`, see functions.md.)
 The return type is written as the value's type; `async` adds the `Task`.
 ```
 async function fetchText(text: url): text throws HttpError {
@@ -82,11 +83,13 @@ val total = worker.join() + other;
 
 ## Sharing
 Threads do not share mutable state. A lambda given to `Thread.start` captures its variables by **copy**, not by reference,
-and every captured value must be `Sendable`. Values sent through a channel must be `Sendable` too.
+and every captured value must be `Sendable`. Values sent through a channel, and the results of `Thread.start` and `Task.spawn`,
+must be `Sendable` too.
 
 A type is `Sendable` if it cannot be changed, or is made to be shared:
 - numbers, `bool`, `char`, `text`, enum values without data (values with data follow the class rule below)
-- tuples, `Option`, `Result` and arrays of `Sendable` values, when the arrays are not changed after being sent
+- tuples, `Option`, `Result` and arrays of `Sendable` values; an array is copied when it is captured or sent,
+  so the other thread gets its own copy
 - classes with no fields, whose properties are all get-only and `Sendable` (such as data classes of `Sendable` values)
 - `Channel`, `Mutex`, `Atomic` and `Thread`
 

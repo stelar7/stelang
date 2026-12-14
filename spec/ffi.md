@@ -7,9 +7,9 @@ is only allowed inside an `unsafe` block.
 An `extern` function is declared in a class, with the library it comes from and no body:
 ```
 global class LibC {
-    extern "c" static function strlen(Pointer<u8>: s): u64;
-    extern "c" static function abs(i32: n): i32;
-    extern "m" static function cbrt(f64: x): f64;
+    global extern "c" static function strlen(Pointer<u8>: s): u64;
+    global extern "c" static function abs(i32: n): i32;
+    global extern "m" static function cbrt(f64: x): f64;
 }
 ```
 - The text is the library name, without platform prefixes or extensions: `"m"` is `libm.so`, `libm.dylib` or `m.dll`.

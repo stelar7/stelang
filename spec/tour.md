@@ -89,7 +89,7 @@ test "a small made-up input" {
 - `zip` pairs two `Iterable`s, and the loop takes each `(a, b)` tuple apart (see [traits.md](traits.md#iterable), [type.md](type.md#destructuring)).
 - `solve` returns a tuple of both answers, and `val (part1, part2)` unpacks it.
 - `Map.getOr` gives a default for a missing key; `Map.get` would give an `Option` (see [builtin.md](builtin.md#mapk-v)).
-- The `0` literals are `i32`, and convert to `i64` because every `i32` fits (see [type.md](type.md#conversions)).
+- The `0` literals are `i64`s: an integer literal takes the type its context expects (see [type.md](type.md#integers)).
 - `test` blocks sit next to the code and can use the module's private classes (see [testing.md](testing.md)).
 
 ## Day 2: safe reports
@@ -471,7 +471,7 @@ class Day07 {
 ```
 - `main` is `async`, so it can `await` (see [concurrency.md](concurrency.md)).
 - `Task.spawn` runs each check on a thread pool. What its lambda captures must be `Sendable`: `Equation` is a data class of numbers
-  and an array that is never changed afterwards (see [concurrency.md](concurrency.md#sharing)).
+  and an array, which is copied for the task (see [concurrency.md](concurrency.md#sharing)).
 - `Task.all` waits for all the checks, and gives their results in order.
 - `solvable(e)` uses the default `concat = false`; `filter(e -> solvable(e))` needs a lambda, since a reference to `solvable`
   would take both parameters (see [functions.md](functions.md#function-references)).
@@ -663,4 +663,4 @@ class Day10 {
 ## Where next
 - [README.md](README.md) lists every reference file.
 - [errors.md](errors.md) covers what `try` and `catch` did here, and much more.
-- [concurrency.md](concurrency.md) shows how to solve several days at once with `async` and `Task.all`.
+- [concurrency.md](concurrency.md) covers `async`, threads and channels, which Day 7 used to check equations in parallel.

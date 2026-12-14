@@ -79,7 +79,7 @@ enumValue    = { annotation } , identifier , [ "(" , [ arguments ] , ")" ]   (* 
 
 traitDecl    = [ "global" ] , "trait" , [ typeParams ] , identifier , [ "extends" , type , { "," , type } ] ,
                "{" , { traitFunction } , "}" ;
-traitFunction = { annotation } , [ "static" ] , "function" , [ typeParams ] , memberName , parameters , returnType ,
+traitFunction = { annotation } , [ "static" ] , [ "pure" ] , [ "async" ] , "function" , [ typeParams ] , memberName , parameters , returnType ,
                ( ";" | block )
              | { annotation } , property ;
 
