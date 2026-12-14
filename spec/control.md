@@ -15,9 +15,6 @@ if (b)
 const x = 1, y = 2, z = 3;
 if (x < y < z)
 
-const o = object();
-if (o)
-
 const items = List.of(1, 2);
 if (items.first() as first)     // an Option, see errors.md
 
@@ -31,7 +28,7 @@ else (e) {}
 for (initialization; comparison; increment) {}
 then {}
 
-for (Type: t : container) {}
+for (Type: t : container) {}    // container is anything Iterable (see traits.md)
 then {}
 
 
@@ -102,7 +99,7 @@ There is no fallthrough.
 
 A case matches when:
 - the case is a value, and it equals the subject (`==`)
-- the case is a type, and the subject is an instance of it
+- the case is a type, and the subject is an instance of it (or implements it, for a trait)
 - the case is a `RegEx`, the subject is `text`, and the whole text matches the pattern
 - the case is `a | b`, and either `a` or `b` matches
 
@@ -152,16 +149,18 @@ switch (c) {
     }
 }
 
-switch (c) {
+// type cases are useful when the subject's type is a trait
+ToText: v = 5;
+switch (v) {
 
     // i32 or "testy"
     case i32 | "testy": {
-        System.output(c);
+        System.output(v);
     }
 
     // f64 or "test"
     case f64 | "test": {
-        System.output(c);
+        System.output(v);
     }
 }
 ```
