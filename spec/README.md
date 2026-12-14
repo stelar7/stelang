@@ -18,6 +18,7 @@
 | [builtin.md](builtin.md) | the default library |
 | [grammar.md](grammar.md) | the grammar in EBNF |
 
+Examples are fragments: statements belong inside a function, and functions inside a class.
 Examples that declare the same name twice in a row show alternatives; each line stands on its own.
 
 ## Programs

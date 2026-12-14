@@ -149,6 +149,7 @@ switch (condition) {
     }
 
     // without a default, a switch statement does nothing when no case matches
+    // (a switch over an enum must still cover every value)
     default: {
         // code
     }

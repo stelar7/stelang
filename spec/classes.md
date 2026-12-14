@@ -19,6 +19,7 @@ A constructor is declared with the class name and has no return type.
 A class without a constructor gets a default one without parameters.
 An instance is created by calling the class name.
 A constructor can be used wherever its class is visible, unless it is marked `protected`: then only subclasses can call it.
+Constructors take no other visibility modifier.
 A constructor can fail with `throws`; calling it then gives a `Result` (see errors.md).
 ```
 class Point {
@@ -140,7 +141,7 @@ A parent constructor that can fail is called as `try super(...)`.
 A subclass can use its parent's `global` members.
 Members marked `protected` can be used by the class and its subclasses, but not by other classes.
 Private members are only visible in the class that declares them.
-`protected` can be used on functions, properties and fields.
+`protected` can be used on functions, properties, fields, constructors and nested classes.
 
 ### Abstract classes
 An `abstract` class cannot be created directly, only extended.
@@ -185,7 +186,7 @@ p == Point(1, 2);           // true
 val (x, y) = p;             // destructuring, in field order
 ```
 A data class gets:
-- a constructor taking the fields in order, which is `global` if the class is
+- a constructor taking the fields in order
 - each field as a read-only `global` property
 - `Equatable`, `Hashable` and `ToText` from its fields (see [deriving](traits.md#deriving)),
   each only if every field implements it
@@ -351,7 +352,7 @@ c.radius;        // 2.0: a value's fields are read-only global properties
   The two styles cannot be mixed in one enum.
 - Values with fields are `Equatable` when all their fields are: same value and equal fields.
 - An enum with data cannot be extended, and has no `from`.
-- A `switch` over an enum with data must cover every value, or have a `default` (see control.md).
+- A `switch` over an enum, with data or not, must cover every value, or have a `default` (see control.md).
   Its cases can take the data apart with patterns.
 
 ### Enum.from

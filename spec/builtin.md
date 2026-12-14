@@ -72,7 +72,7 @@ Option.empty(): Option<T>
 .startsWith(RegEx: pattern): bool
 .endsWith(RegEx: pattern): bool
 .equalsIgnoreCase(text: other): bool
-.indexOf(text: part): i32                     // -1 if not found
+.indexOf(text: part): Option<i32>             // empty if not found
 .replace(text: part, text: with): text        // every occurrence
 .reverse(): text
 .repeat(i32: times): text
@@ -214,6 +214,10 @@ Random.bools(): Stream<bool>
 ```
 List.of(T...: values): List<T>
 List.empty(): List<T>
+
+list[i32: index]: T                       // read; panics outside -size .. size - 1, like arrays
+list[i32: index] = T: value               // write
+list[a..b], list[..b], list[a..]: List<T> // a slice: a new List (see type.md)
 
 .add(T...: values)
 .addAll(List<T>: other)
@@ -493,7 +497,8 @@ Crypto.Vigenere.decode(text: input, text: key): text
 ## Testing
 Only available in `test` blocks (see testing.md).
 ```
-assertThrows<E>(Function<Result<T, Error>>: attempt): E      // fails the test unless attempt gives an error of type E
+assertThrows<E extends Error, T>(Function<Result<T, Error>>: attempt): E
+    // fails the test unless attempt gives an error of type E; T is inferred, so assertThrows<ParseError>(...) is enough
 ```
 
 ## Concurrency

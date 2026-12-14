@@ -112,7 +112,7 @@ generate function countdown(i32: start): i32 {
 }
 
 for (i32: n : countdown(3)) {       // countdown(3) is an Iterable<i32>
-    System.output(n);               // 3, 2, 1
+    System.output("{n}");          // 3, 2, 1
 }
 
 generate function naturals(): u64 {
@@ -174,7 +174,8 @@ shapes.map(Shape.area);                 // works on traits too
 - A reference to a member needs the same visibility as calling it.
 
 ### Capture
-A lambda can read and change the variables around it. They are captured by reference,
+A lambda can read and change the variables around it. They are captured by reference
+(except by lambdas given to `Thread.start`, which capture by copy; see concurrency.md),
 so a change made in the lambda is seen outside it, and the other way around.
 ```
 val count = 0;

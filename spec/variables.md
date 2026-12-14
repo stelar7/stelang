@@ -37,7 +37,8 @@ A `val` must be initialized.
 Constants are declared with the `const` keyword. The type is inferred from the value.
 A const must be initialized, and its value cannot change.
 A const declared in a class body belongs to the class, not to an instance,
-and is initialized when the class is first used.
+and is initialized when the class is first used. It is private to the class unless it is `global`
+(`global const MAX = 10;`, read as `MyClass.MAX`).
 
 const num = 31;
 const txt = "abd";

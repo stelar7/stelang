@@ -37,10 +37,10 @@ Some words are keywords only in one place, and ordinary identifiers elsewhere (s
 - `field` and `value` inside an accessor
 - `in` and `out` before a type parameter's name
 - `data` before `class`, and `generate` before `function`
-- `_` in a destructuring pattern
+- `_` in a destructuring, `case` or `is` pattern, where it matches anything (it is never an identifier)
 
 Any word, keywords included, can be a **member name**: after `.` or `?.`, and as the name of a function or
-property where it is declared (`Enum.from(...)`, `reader.open()`, `static function default()`).
+property where it is declared (`Enum.from(...)`, `path.open()`, `static function default()`).
 Local variables, parameters and types cannot use keywords as names.
 
 ## Modules
@@ -81,8 +81,8 @@ member       = { annotation } , memberDecl ;
 memberDecl   = field | property | constDecl | constructor | function | operatorDecl
              | [ "protected" ] , ( classDecl | enumDecl | traitDecl ) ;   (* nested; private unless global or protected *)
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
-constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
-constructor  = [ visibility ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
+constDecl    = [ "global" ] , "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
+constructor  = [ "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
 function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" | "generate" ] ,
                "function" , [ typeParams ] , memberName , parameters , returnType , ( block | ";" ) ;
@@ -240,14 +240,14 @@ literal      = integer | float | text | "true" | "false" ;
 These are resolved by the rules below, not by the grammar alone.
 
 1. **Generic `<`.** After an identifier, `<` starts type arguments only if the identifier names a generic class,
-   trait or function; otherwise it is less-than. This needs the names in scope while parsing.
+   trait or function; otherwise it is less-than. This needs the names in scope while parsing. Inside type arguments, `>>` closes two lists: `List<Option<i32>>`.
 2. **Lambdas.** A `(` starts lambda parameters if the matching `)` is followed by `->`. Otherwise it is a parenthesized expression.
 3. **`else (`.** After an `if`, `while`, `for` or `switch`, `else (` followed by `identifier )` or `type : identifier )`
    and then `{` is an error handler. An `else` branch whose statement starts with `(` must be wrapped in braces.
 4. **`catch` after `}`.** A `catch` after the closing brace of a block or `switch` belongs to that block or `switch`
    (see errors.md). To catch a `Result` a `switch` expression yields, wrap the switch in parentheses.
 5. **`try` and `assert`.** Their operand is the whole `postfix` chain after them; they unwrap the first `Result` or `Option` in it.
-   `catch` handlers directly after a `try` expression belong to the `try`.
+   `catch` handlers directly after a `try` expression, or after `return expression`, belong to the `try` or `return`.
    `await` takes the same operand: `try await f()` awaits `f()`, then unwraps the `Result` the task gives.
 6. **`as`.** `as` is only allowed at the top level of a `condition`: around the whole condition expression.
    In a `catchHandler` or `import` it is part of those rules instead.
@@ -255,6 +255,8 @@ These are resolved by the rules below, not by the grammar alone.
    A bare name is read as a type if it names a type, and as a value to compare with otherwise; it never binds a variable.
    `Name(...)` is a pattern that takes the value apart if `Name` is an enum value with data or a data class,
    and a value (a call) otherwise. After `is`, the same rules apply.
+   In the middle of a ternary, `x is T : name` would be ambiguous with the `:` of the ternary:
+   the `:` always ends the middle operand, so write `c ? (x is T: v) : y`.
    In `case p if cond:`, the `if` starts a guard.
 8. **Labels and declarations.** `name :` followed by `for`, `while` or `do` is a label.
    Otherwise, a statement that starts with `type :` is a declaration. Since no expression can be followed by `:`

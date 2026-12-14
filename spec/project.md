@@ -21,11 +21,12 @@ fixtures = { path = "../fixtures" }                    # only visible in test bl
 ## Importing from a dependency
 A module path that starts with a dependency's name and `:` is looked up in that dependency's source root:
 ```
-import Json from "json:parser";             // src/parser.st7 in the json project
+import Parser from "json:parser";           // src/parser.st7 in the json project
 import Point from "geometry:shapes/point";
 ```
 - Paths without `:` are modules of the project itself.
 - Only `global` classes, enums and traits of a dependency can be imported, as for any module.
+- A test dependency can be imported like any other, but its names can only be used inside `test` blocks.
 - A project's own dependencies are not visible to the projects that depend on it, unless they list them too.
 
 ## Versions

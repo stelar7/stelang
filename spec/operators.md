@@ -143,7 +143,7 @@ val city = user?.address?.city ?: "unknown";
 ```
 condition ? a : b    // a if condition is true, otherwise b
 ```
-The condition follows the truthiness rules in type.md. A ternary takes no error handlers.
+The condition follows the truthiness rules in type.md. A ternary takes no error handlers of its own; a `catch` after it applies to the ternary's value.
 Ternaries nest to the right: `a ? b : c ? d : e` is `a ? b : (c ? d : e)`.
 
 ## Precedence

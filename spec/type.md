@@ -223,7 +223,8 @@ Indexing with `[]` outside `-size .. size - 1` panics (see errors.md).
 Use `.get(index)` for an `Option` instead.
 
 ### Slicing
-Indexing with a range gives a new array with those elements. Both ends are included, like ranges.
+Indexing with a range written in the brackets (`a..b`, `..b` or `a..`) gives a new array with those elements.
+Only that syntax slices: a variable holding a range is an `i32[]`, and indexing with an array is a compile error. Both ends are included, like ranges.
 `a..` (only inside `[]`) goes to the end.
 ```
 val arr = [10, 20, 30, 40, 50];

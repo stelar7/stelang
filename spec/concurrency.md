@@ -35,19 +35,19 @@ async function fetchText(text: url): text throws HttpError {
 Calling an async function starts it and returns its `Task` at once.
 
 ## await
-`await` waits for a `Task` and gives its value. It can only be used in an `async` function.
+`await` waits for a `Task` and gives its value. It can only be used in an `async` function or `async test`.
 While waiting, other tasks on the same thread run.
 ```
 async function sizes(text...: urls): i32[] throws HttpError {
     val tasks = urls.asList().map(u -> fetchText(u));     // all requests start now
     val results = await Task.all(tasks);                  // wait for all of them
-    val sizes = List.empty<i32>();
+    val lengths = List.empty<i32>();
     for (text: body : results) {          // each element is a Result; the loop unwraps it
-        sizes.add(body.size());
+        lengths.add(body.size());
     } else (e) {
         throw e;
     }
-    return sizes.asArray();
+    return lengths.asArray();
 }
 ```
 - `await` binds like `try`: `try await f()` waits for the task, then unwraps the `Result` it holds.
@@ -87,7 +87,7 @@ and every captured value must be `Sendable`. Values sent through a channel must 
 A type is `Sendable` if it cannot be changed, or is made to be shared:
 - numbers, `bool`, `text`, enum values
 - tuples, `Option`, `Result` and arrays of `Sendable` values, when the arrays are not changed after being sent
-- classes whose fields and properties are all read-only and `Sendable`
+- classes with no fields, whose properties are all get-only and `Sendable` (such as data classes of `Sendable` values)
 - `Channel`, `Mutex`, `Atomic` and `Thread`
 
 The compiler checks this; sending anything else is a compile error.

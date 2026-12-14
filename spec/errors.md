@@ -117,6 +117,8 @@ function load(text: path): i32 throws ParseError, IOError      // : Result<i32, 
 function anything(): i32 throws Error                          // : Result<i32, Error>
 ```
 The two forms are the same type and can be mixed freely.
+A generator is the exception: `throws E` on a `generate function` makes it give `Iterable<Result<T, E>>` (see functions.md),
+and `throw` and `try` in its body end the sequence with that error.
 
 In a function that returns a `Result<T, E>` (written either way):
 - `return value;` returns `Result.ok(value)`
@@ -124,12 +126,13 @@ In a function that returns a `Result<T, E>` (written either way):
 - `throw error;` returns `Result.err(error)`; the error must match `E`
 - `return` with a `Result` returns it as it is
 
-`throw` is only allowed in a function returning a `Result`.
+`throw` is only allowed in a function returning a `Result`, or a generator with `throws`.
 ```
 function parseDigit(text: c): i32 throws ParseError {
     if (c.size() != 1) throw ParseError("expected one character");
-    val d = "0123456789".indexOf(c);
-    if (d < 0) throw ParseError("not a digit: {c}");
+    val d = "0123456789".indexOf(c) catch {
+        throw ParseError("not a digit: {c}");
+    };
     return d;
 }
 ```
@@ -182,7 +185,8 @@ The default follows from what the construct does with the `Result`:
 | `try`, `return`                              | partial  |
 | blocks, including lambda block bodies       | partial  |
 
-Handlers can only be written in the places listed here. `assert`, ternaries, enums and class bodies take no handlers.
+Handlers can only be written in the places listed here. `assert`, ternaries, enums and class bodies take no handlers of their own;
+`c ? a : b catch 0` is a `catch` on the ternary's value.
 
 For partial coverage, an error that is passed on by being thrown must be accepted by the enclosing function's error type.
 
@@ -686,6 +690,7 @@ Built-in operations panic on:
 - `.value()` on a `Result` holding an error, or on an empty `Option`
 - a failed `assert`, unless it was given an `Error` to throw
 - `assert` on a `Result` holding an error, or an empty `Option`
+- a slice whose range ends outside the array, text or list
 - `send` on a closed `Channel`
 - a cycle between `const` or static property initializers that the compiler cannot detect (see variables.md)
 

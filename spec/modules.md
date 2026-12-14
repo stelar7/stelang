@@ -14,10 +14,7 @@ An `impl` applies wherever both its trait and its type are visible (see traits.m
 Classes without `global` are private to their module, but visible to every class in it.
 ```
 // geometry/point.st7
-global class Point {
-    i32: x;
-    i32: y;
-}
+global data class Point(i32: x, i32: y);
 
 class PointCache {      // only usable inside geometry/point.st7
 }
@@ -26,7 +23,7 @@ Members of an imported class still follow the function rules in functions.md:
 only `global` functions and properties can be used from outside the class.
 
 ## Imports
-Imports come first in a file, before any class. An import names one or more classes, or `*`.
+Imports come first in a file, before any class. An import names one or more classes, enums or traits, or `*`.
 ```
 // one class
 import Point from "geometry/point";

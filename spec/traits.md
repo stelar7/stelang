@@ -36,8 +36,9 @@ val c = Circle(2.0);
 c.area();         // 12.56...
 c.describe();     // "a shape of area 12.56..."
 ```
-- Inside an `impl`, the type's members can be used directly, including private ones.
-- An `impl` must define every required function, and only functions the trait declares.
+- Inside an `impl`, the type's members can be used directly. Private members can be used only if the `impl` is in the type's module.
+- In a trait's default functions, `this` is only known to implement the trait: only the trait's own members can be used.
+- An `impl` must define every required function and property, and only those the trait declares.
   An `impl` without a body derives the trait instead (see [Deriving](#deriving)).
 - A type implements a trait at most once for each set of type arguments.
 - An `impl` can be written in the module that declares the trait, or the module that declares the type.
@@ -53,10 +54,10 @@ impl Shape for f64 {
 ## Deriving
 An `impl` without a body asks the compiler to write it from the type's fields:
 ```
-impl Equatable for Point;       // equal when every field is equal
-impl Hashable for Point;        // combines the fields' hashes
-impl ToText for Point;          // "Point(x: 1, y: 2)"
-impl Comparable for Point;      // compares field by field, in declaration order
+impl Equatable<Point> for Point;    // equal when every field is equal
+impl Hashable for Point;            // combines the fields' hashes
+impl ToText for Point;              // "Point(x: 1, y: 2)"
+impl Comparable<Point> for Point;   // compares field by field, in declaration order
 ```
 - Only `Equatable`, `Hashable`, `ToText` and `Comparable` can be derived.
 - Every field must implement the trait; otherwise it is a compile error.
@@ -69,13 +70,14 @@ Functions are added to an existing type, including built-in types, with a trait 
 // text/extras.st7
 global trait TextExtras {
     function isBlank(): bool;
-    function words(): List<text> {
-        return this.split(RegEx(" +")).asList().filter(w -> w.size() > 0);
-    }
+    function words(): List<text>;
 }
 
 impl TextExtras for text {
     function isBlank(): bool { return this.trim().size() == 0; }
+    function words(): List<text> {
+        return this.split(RegEx(" +")).asList().filter(w -> w.size() > 0);
+    }
 }
 ```
 ```
