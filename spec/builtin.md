@@ -249,7 +249,7 @@ Stream.generate(supplier): Stream<T>      // endless
 ## Map<K, V>
 `K` must be `Hashable` and `Equatable` (see traits.md).
 ```
-Map.of(K: key, V: value, ...): Map<K, V>  // alternating keys and values
+Map.of((K, V)...: entries): Map<K, V>     // Map.of(("a", 1), ("b", 2))
 Map.empty(): Map<K, V>
 
 .get(K: key): Option<V>
@@ -266,6 +266,7 @@ Map.empty(): Map<K, V>
 .size(): i32
 .keys(): List<K>
 .values(): List<V>
+.entries(): List<(K, V)>
 ```
 
 ## Json

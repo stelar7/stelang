@@ -36,7 +36,7 @@ for (val i = 0; i < 100; i++)
 for (i32: i : Stream.of(1, 2, 3))
 for (i32: i : 1..100)
 for (text: c : "Some text")
-for ({text: key, text: value} : Map.of("key", "value"))   // destructuring
+for ((text: key, text: value) : Map.of(("key", "value")))   // destructuring a tuple, see type.md
 
 val myList = List.of(MyClass());
 for (MyClass: o : myList)

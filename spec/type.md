@@ -11,6 +11,7 @@ T[]                   array of T
 Option<T>             a T, or nothing (see errors.md)
 Result<T, E>          a T, or an error E (see errors.md)
 Function<A..., R>     a function or lambda (see functions.md)
+(A, B, ...)           a tuple of two or more values
 void                  no value; only used as a return type or type argument
 ```
 There is no `null`. A value that may be missing is an `Option<T>`.
@@ -157,6 +158,41 @@ a == b     // true, if Point implements Equatable by comparing x and y
 a === b    // false: two different objects
 a === a    // true
 ```
+
+## Tuples
+A tuple holds a fixed number of values, each with its own type. It is written in parentheses, with at least two values.
+```
+(text, i32): entry = ("apples", 3);
+val point = (1.5, -2.0);            // (f64, f64)
+
+entry.0       // "apples"
+entry.1       // 3
+```
+Tuples are values: they cannot be changed after they are created.
+They are `Equatable`, `Hashable`, `Comparable` (element by element, from the first) and `ToText` (`("apples", 3)`)
+when all their element types are.
+A tuple type is `out` in every element (see classes.md): a `(Circle, i32)` is a `(Shape, i32)`.
+
+A function can return several values as a tuple:
+```
+function divide(i32: a, i32: b): (i32, i32) {
+    return (a / b, a % b);
+}
+```
+
+### Destructuring
+A tuple can be taken apart into variables, in a declaration or a `for` loop.
+Each part has a type, or `val`, or `_` to skip it.
+```
+val (q, r) = divide(17, 5);                 // q is 3, r is 2
+(i32: q, _) = divide(17, 5);                // a type for each part; _ skips one
+
+for ((text: name, i32: count) : counts) {   // a Map is Iterable as (K, V) tuples
+    System.output("{name}: {count}");
+}
+for (val (name, count) : counts) { }        // the same, with inferred types
+```
+`(x)` with one value is just `x` in parentheses, not a tuple.
 
 ## Arrays
 ```

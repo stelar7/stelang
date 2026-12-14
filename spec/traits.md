@@ -120,7 +120,7 @@ trait <T> Iterator {
 }
 ```
 Anything `Iterable` can be used in a `for (T: x : container)` loop.
-Arrays, `text` (by character), `List`, `Map` (as key and value pairs), and `Stream` implement it already.
+Arrays, `text` (by character), `List`, `Map` (as `(K, V)` tuples, see type.md), and `Stream` implement it already.
 
 ## Operators
 The arithmetic and bitwise operators are defined with `operator` (see operators.md).
