@@ -430,8 +430,8 @@ This is the same for a `switch` statement and a `switch` expression.
 As with other blocks, these handlers come before the `else` handlers for the subject.
 ```
 val size = switch (kind) {
-    case "file": { yield try IO.parse(path).read().size(); }
-    case "url":  { yield try HTTP.create(path).get().responseBytes().size(); }
+    case "file": { yield (try IO.parse(path).read()).size(); }
+    case "url":  { yield (try HTTP.create(path).get()).responseBytes().size(); }
     default:     { yield 0; }
 } catch (IOError: e) {
     yield -1;
