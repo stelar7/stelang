@@ -131,7 +131,7 @@ What happens to an error that no handler matches depends on the construct's **co
 
 | Coverage  | An error no handler matches                                     | Untyped handlers | Constructs |
 |-----------|-----------------------------------------------------------------|------------------|------------|
-| Full      | not possible: the handlers must cover every type in `E`         | allowed          | `catch`, `switch` expression, `Result`s inside `defer` |
+| Full      | not possible: the handlers must cover every type in `E`         | allowed          | `catch`, ternary, `switch` expression, `Result`s inside `defer` |
 | Optional  | with no handlers the error is skipped; with any, they must cover every type in `E` | allowed | `if`, `while`, `for`, `switch` statement |
 | Partial   | is passed on: thrown, returned, or panicked                     | not allowed (it would make the construct a `catch`) | `try`, `return`, `assert` |
 
@@ -235,6 +235,26 @@ A text replaces the panic message; an `Error` is thrown instead, with the origin
 val config = assert(loadConfig(path), "cannot start without a config");
 val config = assert(loadConfig(path), StartupError("cannot load config"));
 ```
+
+## Ternary
+A ternary whose condition is a `Result` unwraps it like `if`: `as` names the value,
+and the error is handled with `catch` handlers in place of `: value`. Coverage: **full**.
+In a ternary a handler's body is an expression (or `throw error`), not a block, and needs no `yield`.
+```
+val doubled = parse(s) as n ? n * 2 catch (ParseError: e) -e.line catch (IOError: e) 0;
+
+// an untyped handler, with or without an alias
+val doubled = parse(s) as n ? n * 2 catch (e) e.message().size();
+val doubled = parse(s) as n ? n * 2 catch 0;
+
+// `: value` is the same as a final `catch value`
+val doubled = parse(s) as n ? n * 2 : 0;
+val doubled = parse(s) as n ? n * 2 catch (ParseError: e) -1 : 0;
+```
+- `as` follows the rules of `if`: it is only allowed when the whole condition is a `Result`.
+- The `catch` handlers after the true branch belong to the ternary, not to the branch.
+  If the true branch is itself a `Result` to catch, wrap it in parentheses:
+  `r as n ? (f(n) catch 0) catch (e) -1`.
 
 ## if
 `as` in the condition names the value; the handlers after the `if` body handle the error.

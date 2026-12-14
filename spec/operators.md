@@ -109,6 +109,17 @@ Comparison operators have no compound form.
 
 Assignment is a statement, not an expression: `if (a = b)` is a compile error.
 
+## Ternary
+```
+condition ? a : b    // a if condition is true, otherwise b
+```
+The condition follows the truthiness rules in type.md.
+When the condition is a `Result`, the ternary can unwrap it and handle its errors with `catch` (see errors.md):
+```
+val doubled = parse(s) as n ? n * 2 catch (ParseError: e) -1 : 0;
+```
+Ternaries nest to the right: `a ? b : c ? d : e` is `a ? b : (c ? d : e)`.
+
 ## Precedence
 From highest to lowest. Binary operators of equal precedence are left-associative,
 except assignment, which is right-associative.
@@ -125,7 +136,7 @@ except assignment, which is right-associative.
 10. <  <=  >  >=  ==  !=  <=>           comparison (chainable, see above)
 11. &&
 12. ||
-13. ? :                                  ternary
+13. ? :                                  ternary (its `catch` handlers belong to it, see errors.md)
 14. catch                                (see errors.md; `try`/`assert x catch ...` apply to the whole catch)
 15. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
 ```
