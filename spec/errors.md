@@ -169,6 +169,7 @@ by `try`, `throw`, or an `assert` given an `Error`. Errors no handler matches ar
 - Untyped handlers are allowed: they handle every error thrown in the block.
 - Errors handled by a block do not need to be in the enclosing function's error type.
 - A block's handlers come right after the block, before anything that follows it (`else`, `then`, another `catch`).
+- A `switch` counts as a block: `catch` after it handles errors thrown out of its cases (see [switch](#switch)).
 
 This works on every kind of block:
 ```
@@ -421,6 +422,32 @@ val name = switch (parseDigit(c)) {
     yield "invalid";
 };
 ```
+
+### catch after a switch
+A `catch` right after a `switch`'s closing brace treats the switch like a block:
+it handles errors thrown out of its cases by `try`, `throw` or an `assert` given an `Error`.
+This is the same for a `switch` statement and a `switch` expression.
+As with other blocks, these handlers come before the `else` handlers for the subject.
+```
+val size = switch (kind) {
+    case "file": { yield try IO.parse(path).read().size(); }
+    case "url":  { yield try HTTP.create(path).get().responseBytes().size(); }
+    default:     { yield 0; }
+} catch (IOError: e) {
+    yield -1;
+} catch (HttpError: e) {
+    yield -2;
+};
+```
+To handle a `Result` that a `switch` expression yields, wrap the switch in parentheses:
+```
+val n = (switch (mode) {
+    case "strict": { yield parseStrict(s); }    // a Result<i32, ParseError>
+    default:       { yield parseLoose(s); }     // a Result<i32, ParseError>
+}) catch 0;
+```
+Each case body is a block of its own and can have its own handlers:
+`case "file": { ... } catch (IOError: e) { ... }`.
 
 ## defer
 `defer` runs a block, or a single statement, when the enclosing block is left,
