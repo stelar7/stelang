@@ -40,8 +40,8 @@ A panic prints its message and a stack trace, and exits with a non-zero code (se
 ## Example
 Counts the words in the files given on the command line.
 ```
-// wordcount.st7
-import WordCounter, WordTally from "./counter";
+// word_count.st7
+import WordCounter, WordTally from "./word_counter";
 
 class WordCount {
     static function main(): i32 {
@@ -68,13 +68,13 @@ class WordCount {
 }
 ```
 ```
-// counter.st7
+// word_counter.st7
 global class WordCounter {
     Map<text, i32>: counts = Map.empty();
 
     global function addFile(text: path) throws IOError {
         // both opening the file and reading a line can fail; else handles both
-        for (text: line : IO.parse(path).lines()) {
+        for (text: line : Io.parse(path).lines()) {
             for (text: word : line.toLowerCase().split(RegEx("[^a-z']+"))) {
                 if (word.size() > 0) {
                     counts.put(word, counts.getOr(word, 0) + 1);

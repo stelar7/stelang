@@ -2,7 +2,7 @@
 
 Tests are written next to the code they test, in `test` blocks at the top level of a module.
 ```
-// math.st7
+// math_util.st7
 global class MathUtil {
     global static pure function gcd(u64: a, u64: b): u64 {
         return b == 0 ? a : gcd(b, a % b);

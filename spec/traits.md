@@ -176,7 +176,7 @@ trait <in T> Equatable {
     function equals(T: other): bool;
 }
 ```
-Gives `==` and `!=` (see type.md). Numbers, `bool`, `text`, arrays, tuples, `List`, `Set`, `Map`, `Option`, `Result`
+Gives `==` and `!=` (see type.md). Numbers, `bool`, `char`, `text`, arrays, tuples, `List`, `Set`, `Map`, `Option`, `Result`
 and enums implement it already.
 
 ### Comparable
@@ -186,7 +186,7 @@ trait <in T> Comparable {
 }
 ```
 Gives `<=>`, `<`, `<=`, `>` and `>=`, and is used by `List.sort()`, `Stream.sorted()`, `Stream.min()` and `Stream.max()` without a comparator.
-Numbers, `text` and tuples implement it already (`text` compares code points in order).
+Numbers, `char`, `text` and tuples implement it already (`char` and `text` compare code points).
 
 ### Hashable
 ```
@@ -195,7 +195,7 @@ trait Hashable {
 }
 ```
 Required for `Map` keys. Values that are `==` must have the same hash.
-Integers, `bool`, `text`, enums, arrays, tuples, `Option` and `Result` implement it already. Floats do not, since `NaN != NaN`.
+Integers, `bool`, `char`, `text`, enums, arrays, tuples, `Option` and `Result` implement it already. Floats do not, since `NaN != NaN`.
 
 ### ToText
 ```
@@ -204,8 +204,9 @@ trait ToText {
 }
 ```
 Used by text interpolation and by `+` with a text (see type.md).
-Numbers, `bool`, `text`, enums, arrays, tuples, `List`, `Set`, `Map`, `Option` and `Result` implement it already
-(arrays and lists as `[1, 2, 3]`, sets as `{1, 2, 3}`, tuples as `(1, 2)`, enums by their name).
+Numbers, `bool`, `char`, `text`, enums, arrays, tuples, `List`, `Set`, `Map`, `Option` and `Result` implement it already
+(arrays and lists as `[1, 2, 3]`, sets as `{1, 2, 3}`, tuples as `(1, 2)`, enums by their name,
+enum values with data like data classes: `Circle(radius: 1.0)`).
 
 ### Iterable
 ```
@@ -242,8 +243,11 @@ The default functions work on every `Iterable`, including generators (see functi
 for ((i32: i, text: name) : names.enumerate()) { }
 naturals().filter(n -> n % 2 == 0).map(n -> n * n).take(5).asList();   // [0, 4, 16, 36, 64]
 ```
-A lazy `Iterable` can be read again: each read starts over. A type's own functions with the same name win,
-so `List.map` still gives a `List` and `Stream.filter` a `Stream`.
+A lazy `Iterable` can be read again, starting over, if its source can: arrays, `text`, `List`, `Set`, `Map` and generators.
+Over a `Stream` or `Channel` it can be read once, like its source.
+A type's own functions with the same name win, so `List.map` still gives a `List` and `Stream.filter` a `Stream`.
+To use the trait's version instead, call it through the trait: `Iterable.map(set, f)` gives a lazy `Iterable`
+even where `Set.map` would need a `Hashable` result.
 
 Arrays, `text` (as `char`s), `List`, `Set`, `Map` (as `(K, V)` tuples, see type.md), `Stream` and `Channel` implement it already.
 

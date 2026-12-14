@@ -3,7 +3,7 @@
 A class marked `global` can be imported by other modules (see modules.md).
 
 Class bodies contain only declarations (fields, properties, consts, constructors, functions, operators,
-and nested classes, enums and traits).
+and nested classes, enums, traits and type aliases).
 Statements must be inside a function.
 
 ```
@@ -61,7 +61,7 @@ a.balance = 100;             // compile error: the setter is private
 A property without a `set` can only be assigned in an initializer or in a constructor.
 
 ### Read-only fields
-Fields can always be changed by their class. For a value that is set once and never changes, use a property with only `get;`.
+Fields can always be changed by their class (except in enums, whose fields are read-only). For a value that is set once and never changes, use a property with only `get;`.
 Without `global`, it is private, like a field:
 ```
 class Session {
@@ -209,7 +209,8 @@ A data class gets:
 - `Equatable`, `Hashable` and `ToText` from its fields (see [deriving](traits.md#deriving)),
   each only if every field implements it
 - destructuring into a tuple of its fields, as in `val (x, y) = p`, and the pattern `Point(val x, val y)` in a `case` or `is`
-- `.with(...)`: a copy with some fields changed, given as named arguments (see functions.md): `p.with(x: 3)`
+- `.with(...)`: a copy with some fields changed, given only as named arguments (see functions.md): `p.with(x: 3)`.
+  `with` is therefore reserved: a data class cannot have a field or member named `with`.
 
 Rules:
 - Its fields cannot be changed. To change one, create a changed copy: `p.with(x: p.x + 1)`.
@@ -253,6 +254,7 @@ A parameter without a bound accepts any type.
 ### Type arguments
 Type arguments are usually inferred. They can be given explicitly after the name:
 `Canvas<Circle>()`, `parse<i32>(s)`.
+The first type arguments can be given and the rest inferred: `assertThrows<ParseError>(...)`.
 A `<` after a name is read as type arguments only when that name is a generic class or function;
 otherwise it is the less-than operator.
 
@@ -371,7 +373,7 @@ c.radius;        // 2.0: a value's fields are read-only global properties
 - An enum's values either all take arguments for a shared enum constructor (as in `MyEnum2` above), or each declare their own fields, as here.
   The two styles cannot be mixed in one enum.
 - Values with fields are `Equatable` when all their fields are: same value and equal fields.
-- An enum with data cannot be extended, and has no `from`.
+- An enum with data cannot be extended, and has no `from` or `values()`.
 - A `switch` over an enum, with data or not, must cover every value, or have a `default` (see control.md).
   Its cases can take the data apart with patterns.
 
@@ -407,7 +409,7 @@ class UseEnum {
 ```
 
 ## Nested classes
-A class, enum or trait can be declared inside a class. It is used through the outer class's name.
+A class, enum, trait or type alias can be declared inside a class. It is used through the outer class's name.
 ```
 global class Crypto {
     global class Base64 {

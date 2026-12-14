@@ -8,6 +8,12 @@ and quoted text is literal. The other files describe what each construct means.
 identifier   = letter , { letter | digit | "_" } ;          (* not a keyword *)
 memberName   = identifier | keyword ;                      (* see below *)
 letter       = "a".."z" | "A".."Z" | "_" ;
+digit        = "0".."9" ;
+hexDigit     = digit | "a".."f" | "A".."F" ;
+anyChar      = ? any Unicode code point ? ;
+newline      = ? a line feed, optionally after a carriage return ? ;
+textChar     = ? any code point except '"', '\', '{', '}' and newline ? ;
+charChar     = ? any code point except "'", '\' and newline ? ;
 
 integer      = ( decimal | hex | binary ) , [ intSuffix ] ;
 decimal      = digit , { digit | "_" } ;

@@ -8,7 +8,7 @@ Conventions for stelang code. The compiler does not enforce them; a formatter an
 | classes, enums, traits, type aliases | PascalCase | `HttpClient`, `UserId` |
 | functions, properties, fields, locals, parameters | camelCase | `parseDigit`, `maxSize` |
 | consts and enum values | UPPER_SNAKE_CASE | `MAX_SIZE`, `Color.DARK_RED` |
-| enum values with data | PascalCase, like constructors | `Shape.Circle(1.0)` |
+| values of an enum with data | PascalCase, like constructors, with or without fields | `Shape.Circle(1.0)`, `Shape.Empty` |
 | type parameters | one capital letter, or PascalCase | `T`, `K`, `V`, `Element` |
 | modules and directories | lowercase, `_` between words | `geometry/point_cache.st7` |
 | test names | a sentence | `test "parses an empty list" { }` |

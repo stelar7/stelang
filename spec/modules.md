@@ -1,7 +1,7 @@
 # Modules and imports
 
 ## Modules
-Every source file is a module. A module can contain any number of classes, enums, traits, `impl`s and `test` blocks.
+Every source file is a module. A module can contain any number of classes, enums, traits, type aliases, `impl`s and `test` blocks.
 
 A module is named by its path, with `/` as the separator and without the `.st7` extension:
 - `"geometry/point"` is `geometry/point.st7`, relative to the source root
@@ -9,7 +9,7 @@ A module is named by its path, with `/` as the separator and without the `.st7` 
 - `"json:parser"` is the module `parser` of the dependency `json` (see project.md)
 
 ## Exports
-Only classes, enums and traits marked `global` can be imported by other modules.
+Only classes, enums, traits and type aliases marked `global` can be imported by other modules.
 An `impl` applies wherever both its trait and its type are visible (see traits.md); it is not imported by name.
 Classes without `global` are private to their module, but visible to every class in it.
 ```
@@ -23,7 +23,7 @@ Members of an imported class still follow the function rules in functions.md:
 only `global` functions and properties can be used from outside the class.
 
 ## Imports
-Imports come first in a file, before any class. An import names one or more classes, enums or traits, or `*`.
+Imports come first in a file, before any class. An import names one or more classes, enums, traits or type aliases, or `*`.
 ```
 // one class
 import Point from "geometry/point";
@@ -34,7 +34,7 @@ import Point as GeoPoint from "geometry/point";
 // several classes; each can have its own alias
 import Point, Line as Segment, Circle from "geometry/shapes";
 
-// every global class in the module
+// every global class, enum, trait and type alias in the module
 import * from "geometry/point";
 ```
 

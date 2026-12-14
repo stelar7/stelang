@@ -9,14 +9,14 @@ else if (condition) {}
 else {}
 
 
-const b = true;
-if (b)
+const B = true;
+if (B)
 
-const x = 1, y = 2, z = 3;
-if (x < y < z)
+const X = 1, Y = 2, Z = 3;
+if (X < Y < Z)
 
-const items = List.of(1, 2);
-if (items.first() as first)     // an Option, see errors.md
+const ITEMS = List.of(1, 2);
+if (ITEMS.first() as first)     // an Option, see errors.md
 
 // unwrap a Result (see errors.md)
 if (parse(s) as num) {}
@@ -204,7 +204,7 @@ A case label can be a pattern, which checks the shape of the subject and takes i
 ```
 _                       matches anything
 42, "text"              a value: matches if equal (==)
-..3, 1..5               a range: matches the integers it contains
+..3, 1..5, 'a'..'z'     a range: matches the integers or chars it contains
 i32                     a type: matches values of that type (or subclass, or trait implementation)
 val name                matches anything, and names it
 i32: name               matches values of that type, and names them as that type

@@ -82,6 +82,7 @@ char.of(u32: code): Option<char>  // empty if code is not a valid code point
 ```
 .at(i32: index): Option<char>                 // the character at index; negative counts from the end
 .chars(): char[]
+text.of(char...: chars): text                 // text.of('a', 'b') is "ab"
 .contains(text: part): bool
 .startsWith(RegEx: pattern): bool
 .endsWith(RegEx: pattern): bool
@@ -129,7 +130,7 @@ I.checked(x): Option<I>        // conversion, empty if it does not fit
 ## Floats (f32, f64)
 ```
 F.INFINITY: F
-F.NaN: F
+F.NAN: F
 F.MAX: F
 F.MIN: F                       // the most negative finite value
 F(x): F                        // conversion
@@ -155,6 +156,7 @@ Enum.values(): Enum[]
 .name(): text
 .ordinal(): i32
 ```
+For an enum with data, `.name()` is the value's name (`"Circle"`) and `.ordinal()` its position; there is no `values()` or `from`.
 
 ## System
 ```
@@ -180,7 +182,7 @@ Process.runAsync(text: command, text...: args): Task<Result<ProcessResult, IOErr
 ```
 
 ## Math
-`F` is `f32` or `f64`; integers are converted to `f64`.
+`F` is `f32` or `f64`; integers of up to 32 bits are converted to `f64` (see type.md). Convert wider ones explicitly: `f64(x)`.
 ```
 Math.PI: f64
 Math.TAU: f64
@@ -273,7 +275,7 @@ Stream.generate(supplier): Stream<T>      // endless
 .distinct(): Stream<T>
 .sorted(comparator): Stream<T>
 .sorted(): Stream<T>                      // T must be Comparable
-.limit(i32: count): Stream<T>
+.take(i32: count): Stream<T>
 .skip(i32: count): Stream<T>
 
 .forEach(action)
@@ -284,11 +286,11 @@ Stream.generate(supplier): Stream<T>      // endless
 .max(comparator): Option<T>
 .min(): Option<T>                         // T must be Comparable
 .max(): Option<T>
-.allMatch(predicate): bool
-.anyMatch(predicate): bool
-.noneMatch(predicate): bool
+.all(predicate): bool
+.any(predicate): bool
+.none(predicate): bool
 .isEmpty(): bool
-.toList(): List<T>
+.asList(): List<T>
 ```
 
 ## Set<T>
@@ -364,10 +366,10 @@ Json.empty(): Json                        // an empty object, {}
 .write(Path: file) throws IOError
 ```
 
-## IO
+## Io
 ```
 // Path
-IO.parse(text: path): Path
+Io.parse(text: path): Path
 
 .read(): text throws IOError                  // the whole file as text
 .readBytes(): u8[] throws IOError
@@ -402,10 +404,10 @@ IO.parse(text: path): Path
 .close() throws IOError
 ```
 
-## HTTP
+## Http
 ```
 // Url
-HTTP.create(text: url): Url throws ParseError
+Http.create(text: url): Url throws ParseError
 
 .get(): Response throws HttpError
 .head(): Response throws HttpError
@@ -511,8 +513,8 @@ Crypto.Vigenere.decode(text: input, text: key): text
 ## Testing
 Only available in `test` blocks (see testing.md).
 ```
-assertThrows<E extends Error, T>(Function<Result<T, Error>>: attempt): E
-    // fails the test unless attempt gives an error of type E; T is inferred, so assertThrows<ParseError>(...) is enough
+assertThrows<E>(Function<Result<T, Error>>: attempt): E
+    // E extends Error; T is any type, inferred. Fails the test unless attempt gives an error of type E
 ```
 
 ## Concurrency
@@ -550,5 +552,5 @@ Atomic<T>(T: value)
 .add(T: amount): T                                // returns the new value
 .compareAndSet(T: expected, T: value): bool
 ```
-Every IO and HTTP function that waits for input or output has an `Async` version that returns a `Task`:
+Every `Io` and `Http` function that waits for input or output has an `Async` version that returns a `Task`:
 `readAsync()`, `readBytesAsync()`, `writeAsync(...)`, `getAsync()`, `postAsync(...)` and so on.

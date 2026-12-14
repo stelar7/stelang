@@ -26,7 +26,7 @@ A function marked `async` returns a `Task<T>`: a value that will be ready later.
 The return type is written as the value's type; `async` adds the `Task`.
 ```
 async function fetchText(text: url): text throws HttpError {
-    val address = HTTP.create(url) catch (e) { throw HttpError("bad url: {e.message()}"); };
+    val address = Http.create(url) catch (e) { throw HttpError("bad url: {e.message()}"); };
     val response = try await address.getAsync();
     return response.text();
 }
@@ -85,7 +85,7 @@ Threads do not share mutable state. A lambda given to `Thread.start` captures it
 and every captured value must be `Sendable`. Values sent through a channel must be `Sendable` too.
 
 A type is `Sendable` if it cannot be changed, or is made to be shared:
-- numbers, `bool`, `text`, enum values
+- numbers, `bool`, `char`, `text`, enum values without data (values with data follow the class rule below)
 - tuples, `Option`, `Result` and arrays of `Sendable` values, when the arrays are not changed after being sent
 - classes with no fields, whose properties are all get-only and `Sendable` (such as data classes of `Sendable` values)
 - `Channel`, `Mutex`, `Atomic` and `Thread`
@@ -98,7 +98,7 @@ A `Channel<T>` passes values from one thread to another, in order.
 val lines = Channel<text>();
 
 Thread.start(() -> {
-    for (text: line : IO.parse(path).lines()) {
+    for (text: line : Io.parse(path).lines()) {
         lines.send(line);
     } else (e) {
         System.error("cannot read {path}: {e.message()}");
@@ -117,7 +117,7 @@ for (text: line : lines) {      // receives until the channel is closed
   so each `send` waits for a `receive`.
 
 ## Mutex and Atomic
-When threads must share one changing value, wrap it in a `Mutex<T>` or, for numbers and `bool`, an `Atomic<T>`.
+When threads must share one changing value, wrap it in a `Mutex<T>` or, for integers and `bool`, an `Atomic<T>`.
 ```
 val counter = Mutex(Map.empty<text, i32>());
 
@@ -135,7 +135,7 @@ The value inside a `Mutex` can only be reached inside `lock`.
 The lambda follows the same `Sendable` rules as `Thread.start`.
 ```
 async function checksum(text: path): u64 throws IOError {
-    val bytes = try await IO.parse(path).readBytesAsync();
+    val bytes = try await Io.parse(path).readBytesAsync();
     return await Task.spawn(() -> bytes.hash());     // hashed on another core; this thread stays free
 }
 ```

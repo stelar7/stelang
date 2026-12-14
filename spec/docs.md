@@ -2,7 +2,7 @@
 
 ## Doc comments
 A comment starting with `///` documents the declaration right after it:
-a class, enum, trait, function, property, field, const, enum value or test.
+a class, enum, trait, type alias, function, property, field, const, enum value or test.
 Several `///` lines in a row form one doc comment. The text is Markdown.
 ```
 /// A point on a 2D grid.

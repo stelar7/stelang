@@ -253,7 +253,7 @@ val n = parseDigit(c) catch (ParseError: e) {
 };
 
 // several handlers
-val config = Json.read(IO.parse("config.json")) catch (NotFoundError: e) {
+val config = Json.read(Io.parse("config.json")) catch (NotFoundError: e) {
     yield Json.empty();
 } catch (e) {
     // e is IOError | ParseError
@@ -261,7 +261,7 @@ val config = Json.read(IO.parse("config.json")) catch (NotFoundError: e) {
 };
 
 // a fallback value can end a list of handlers
-val config = Json.read(IO.parse("config.json")) catch (ParseError: e) {
+val config = Json.read(Io.parse("config.json")) catch (ParseError: e) {
     yield Json.empty();
 } catch Json.empty();
 
@@ -270,7 +270,7 @@ val r = parseDigit(c);
 val n = r catch 0;
 
 // for a Result<void, E>, an empty handler ignores the error
-IO.parse("log.txt").write("hello") catch {};
+Io.parse("log.txt").write("hello") catch {};
 ```
 
 ## try
@@ -284,7 +284,7 @@ function parseTwoDigits(text: s): i32 throws ParseError {
 }
 
 function loadConfig(text: path): text throws IOError, ParseError {
-    val raw = try IO.parse(path).read() catch (NotFoundError: e) {
+    val raw = try Io.parse(path).read() catch (NotFoundError: e) {
         yield "{{}}";
     };
     // NotFoundError is handled; other IOErrors are thrown
@@ -295,8 +295,8 @@ function loadConfig(text: path): text throws IOError, ParseError {
 `try` unwraps the first `Result` in the chain of calls, member accesses and indexes that follows it.
 The rest of the chain then works on the unwrapped value:
 ```
-try IO.parse(path).read().size()
-// IO.parse(path) is a Path, .read() is the first Result: it is unwrapped,
+try Io.parse(path).read().size()
+// Io.parse(path) is a Path, .read() is the first Result: it is unwrapped,
 // and .size() is called on the text
 ```
 - Only that one `Result` is unwrapped. A later `Result` in the same chain needs its own `try`:
@@ -416,8 +416,8 @@ In a `for (Type: x : container)` loop, both the container and its elements can b
 - If the elements are `Result`s, the loop variable is the value. The first error element ends the loop and a handler runs.
 - `E` for the handlers is the union of both error types.
 ```
-// IO.parse(path).lines() is a Result<Stream<Result<text, IOError>>, IOError>
-for (text: line : IO.parse(path).lines()) {
+// Io.parse(path).lines() is a Result<Stream<Result<text, IOError>>, IOError>
+for (text: line : Io.parse(path).lines()) {
     System.output(line);
 } else (NotFoundError: e) {
     System.output("no such file");
@@ -458,7 +458,7 @@ This is the same for a `switch` statement and a `switch` expression.
 As with other blocks, these handlers come before the `else` handlers for the subject.
 ```
 val size = switch (kind) {
-    case "file": { yield try IO.parse(path).read().size(); }
+    case "file": { yield try Io.parse(path).read().size(); }
     case "url":  { yield try download(path).size(); }      // download throws HttpError
     default:     { yield 0; }
 } catch (IOError: e) {
@@ -483,10 +483,10 @@ whether it ends normally, returns, throws, breaks or continues.
 Deferred code runs in reverse order of the `defer`s.
 ```
 function copy(text: source, text: target) throws IOError {
-    val reader = try IO.parse(source).open();
+    val reader = try Io.parse(source).open();
     defer reader.close() catch {};
 
-    try IO.parse(target).write(try reader.readText());
+    try Io.parse(target).write(try reader.readText());
 }
 ```
 
@@ -500,11 +500,11 @@ The error is still thrown afterwards; a `defer` cannot handle or replace it.
 ```
 function save(text: path, text: data) throws IOError {
     val tmp = path + ".tmp";
-    defer (e) { IO.parse(tmp).delete() catch {}; }
+    defer (e) { Io.parse(tmp).delete() catch {}; }
     defer (NotFoundError: e) { System.output("missing directory for " + path); }
 
-    try IO.parse(tmp).write(data);
-    try IO.parse(tmp).rename(path);
+    try Io.parse(tmp).write(data);
+    try Io.parse(tmp).rename(path);
 }
 ```
 
@@ -567,7 +567,7 @@ function <T, E extends Error> orElse(Function<Result<T, Error>>: attempt, T: fal
     // errors other than E are returned
 }
 
-val raw = try orElse<text, NotFoundError>(() -> IO.parse(path).read(), "{{}}");
+val raw = try orElse<text, NotFoundError>(() -> Io.parse(path).read(), "{{}}");
 ```
 - The rules for handlers apply with `E`'s bound standing in for `E`: a handler `catch (E: e)` cannot match,
   and is a compile error, if `E`'s bound has no class in common with the errors being handled.
@@ -620,7 +620,7 @@ global class Config {
     Json: values;
 
     Config(text: path) throws IOError, ParseError {
-        val raw = try IO.parse(path).read();
+        val raw = try Io.parse(path).read();
         values = try Json.parse(raw);
     }
 }

@@ -40,12 +40,12 @@ A const declared in a class body belongs to the class, not to an instance,
 and is initialized when the class is first used. It is private to the class unless it is `global`
 (`global const MAX = 10;`, read as `MyClass.MAX`).
 
-const num = 31;
-const txt = "abd";
+const NUM = 31;
+const TXT = "abd";
 
-num = 1; // compile error
+NUM = 1; // compile error
 ```
-Several constants can be declared in one statement: `const x = 1, y = 2, z = 3;`.
+Several constants can be declared in one statement: `const X = 1, Y = 2, Z = 3;`.
 
 ## Scope and shadowing
 A variable can be used from its declaration to the end of the block it is declared in.
@@ -80,6 +80,6 @@ the others wait for it to finish.
 If initializing a `const` needs the value of a `const` that is still being initialized (directly, or through other classes),
 that is a cycle. The compiler reports cycles it can see; any other cycle panics when it is reached.
 ```
-class A { const x = B.y + 1; }
-class B { const y = A.x + 1; }      // compile error: A.x and B.y depend on each other
+class A { const X = B.Y + 1; }
+class B { const Y = A.X + 1; }      // compile error: A.X and B.Y depend on each other
 ```

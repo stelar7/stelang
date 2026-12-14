@@ -23,7 +23,7 @@ function <T> name(T: value): T {
 A parameter can have a default value, used when the call leaves it out.
 Any argument can be passed by name, as `name: value`, after the positional ones.
 ```
-function connect(text: host, i32: port = 80, bool: secure = false, Duration: timeout = Duration.of(TimeField.SECONDS, 30)) { }
+function connect(text: host, i32: port = 80, bool: secure = false, Duration: timeout = Duration.of(TimeField.SECOND, 30)) { }
 
 connect("example.com");                          // port 80, not secure
 connect("example.com", 443, true);
@@ -34,7 +34,8 @@ connect(host: "example.com", timeout: Duration.ZERO, port: 8080);   // named arg
 - A default is evaluated at each call that uses it, and can use earlier parameters: `i32: end = start + 10`.
 - Each parameter is given at most once, positionally or by name. A variable-arguments parameter cannot be named.
 - Parameter names are part of a function's public API: renaming one can break callers.
-- An `override` keeps the parent's defaults and parameter names; it cannot change them.
+- An `override`, and a function in an `impl`, keeps the defaults and parameter names of the function it overrides or implements;
+  it cannot change them.
 - Overloads must not make a call ambiguous: if a call matches several overloads once defaults are filled in, it is a compile error.
 - Constructors take defaults and named arguments the same way.
 - Calls through a `Function` value are always positional, with every argument given: `Function` types have no names or defaults.
@@ -74,7 +75,7 @@ generate               produces a sequence of values (see Generators below); not
 ```
 ```
 class A {
-    const five = 5;
+    const FIVE = 5;
     i32: count = 0;
 
     function add(i32: a, i32: b): i32 {          // private
@@ -86,7 +87,7 @@ class A {
     }
 
     global static function add2ToFive(i32: a): i32 {
-        return five + a;                         // consts belong to the class, so static functions can use them
+        return FIVE + a;                         // consts belong to the class, so static functions can use them
     }
 
     global static pure function add3(i32: a): i32 {
@@ -193,10 +194,12 @@ shapes.map(Shape.area);                 // works on traits too
 - `circle.area` is a property read if `area` is a property, and a reference if it is a function: they share one namespace.
 - With several overloads, the expected `Function` type picks one; without one it is a compile error.
 - A reference to a member needs the same visibility as calling it.
+- A reference takes every parameter, positionally: defaults are not used. `list.map(connect)` needs a
+  `Function<text, i32, bool, Duration, void>`; wrap it in a lambda to use the defaults: `list.map(h -> connect(h))`.
 
 ### Capture
 A lambda can read and change the variables around it. They are captured by reference
-(except by lambdas given to `Thread.start`, which capture by copy; see concurrency.md),
+(except by lambdas given to `Thread.start` or `Task.spawn`, which capture by copy; see concurrency.md),
 so a change made in the lambda is seen outside it, and the other way around.
 ```
 val count = 0;

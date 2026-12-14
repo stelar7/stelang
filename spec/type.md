@@ -43,7 +43,8 @@ that only ends after the quotes
 Escapes in single-line text: `\n \t \r \\ \" \0 \u{1F600}`.
 Multiline text is raw: no escapes are processed.
 
-`size()` and indexes count Unicode code points.
+`size()` and indexes count Unicode code points. `s[i]` is the `char` at `i`, and panics outside `-size .. size - 1`, like arrays;
+`s.at(i)` gives an `Option<char>` instead.
 
 ### char
 A `char` is one Unicode code point, written in single quotes: `'a'`, `'\n'`, `'\''`, `'\u{1F600}'`.
@@ -58,7 +59,7 @@ char.of(65);                         // Option<char>: 'A' (empty if not a valid 
 'a'..'e';                            // a char[]: ['a', 'b', 'c', 'd', 'e']
 ```
 - `char` is `Equatable`, `Comparable` (by code point), `Hashable` and `ToText`, but not `Numeric`: `'a' + 1` is a compile error.
-- A char range works as a case pattern: `case 'a'..'z':`.
+- A char range works as a case pattern: `case 'a'..'z':`. A char range needs both ends: `..'z'` is a compile error.
 - Slicing a text gives a text, not chars: `"hello"[1..3]` is `"ell"`.
 
 
@@ -166,7 +167,7 @@ FALSE;
 
 ## Equality
 `==` and `!=` compare values, using the `Equatable` trait (see traits.md):
-- numbers, `bool` and `text` compare by value
+- numbers, `bool`, `char` and `text` compare by value
 - arrays, tuples, `List`, `Set`, `Map`, `Option` and `Result` compare their contents with `==`
 - enum values are equal only to themselves, except values with data, which are equal when their fields are (see classes.md)
 - a class can be compared with `==` only if it implements `Equatable`; otherwise it is a compile error
@@ -241,7 +242,7 @@ Use `.get(index)` for an `Option` instead.
 
 ### Slicing
 Indexing with a range written in the brackets (`a..b`, `..b` or `a..`) gives a new array with those elements.
-Only that syntax slices: a variable holding a range is an `i32[]`, and indexing with an array is a compile error. Both ends are included, like ranges.
+Only that syntax slices: a variable holding a range is an array (`i32[]`, or `char[]` for `'a'..'z'`), and indexing with an array is a compile error. Both ends are included, like ranges.
 `a..` (only inside `[]`) goes to the end.
 ```
 val arr = [10, 20, 30, 40, 50];
@@ -286,5 +287,6 @@ find(OrderId(42));           // compile error
 - A distinct type gets `Equatable`, `Hashable`, `Comparable` and `ToText` from the original if it has them, comparing only with itself.
   It gets no other functions or operators; add them with `impl` or a trait (see traits.md).
 - Aliases are declared at the top level of a module or in a class, like classes; `global` exports them.
+- A distinct type is `Sendable` when the original is (see concurrency.md).
 - An alias cannot refer to itself, directly or through other aliases.
 - `type` and `distinct` are keywords only at the start of these declarations.
