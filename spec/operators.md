@@ -160,6 +160,7 @@ Assignment is a statement, not an operator (see below).
 8.  |
 9.  ..                                   range
 10. <  <=  >  >=  ==  !=  <=>  ===  !== comparison (chainable, see above; `<=>`, `===` and `!==` are not)
+    is                                   pattern test (see control.md); not chainable
 11. &&
 12. ||
 12a. ?:                                 Option fallback (right-associative)

@@ -23,6 +23,26 @@ if (parse(s) as num) {}
 else (e) {}
 ```
 
+### is
+`value is pattern` tests one pattern (see [Patterns](#patterns)) and gives a `bool`.
+Variables the pattern binds can be used where the test is known to be true.
+```
+if (shape is Shape.Circle(val r)) {
+    System.output("a circle of radius {r}");
+}
+
+if (animal is Dog: d && d.isGoodBoy()) { }       // the right side of && sees d
+
+while (next() is Token.Word(val w)) { words.add(w); }
+
+val isOrigin = point is (0, 0);                  // no bindings: a plain bool
+```
+- Bindings are in scope in the rest of an `&&` chain after the test, and in the `if` or `while` body when the test is the whole condition
+  or part of an `&&` chain in it. They are not in scope in an `else`, or after `||` or `!`.
+- A guard cannot follow the pattern; use `&&` instead.
+- A top-level `|` in the pattern must be in parentheses: `c is (Color.RED | Color.BLUE)`.
+- To unwrap an `Option` or `Result`, use `as` (see errors.md); `is` does not unwrap them.
+
 ## for
 ```
 for (initialization; comparison; increment) {}
@@ -189,6 +209,7 @@ val name                matches anything, and names it
 i32: name               matches values of that type, and names them as that type
 (p1, p2, ...)           a tuple: matches if each element matches its pattern
 Shape.Circle(p1)        an enum value with data: matches that value, and its fields against the patterns
+Point(p1, p2)           a data class: matches instances, and their fields against the patterns
 p1 | p2                 either pattern (both sides must bind the same names, with the same types)
 ```
 New variables are always introduced with `val` or `Type:`; a bare name is a value to compare with.

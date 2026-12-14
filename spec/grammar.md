@@ -29,13 +29,14 @@ blockComment = "/*" , { anyChar } , "*/" ;
 Keywords:
 ```
 abstract as assert async await break case catch class const continue default defer do else
-enum extends false final for from function global if impl import open operator override panic
+enum extends false final for from function global if impl import is open operator override panic
 private protected pure return static super switch test then this throw throws trait true try val while yield
 ```
 Some words are keywords only in one place, and ordinary identifiers elsewhere (so `map.get(key)` works):
 - `get` and `set` inside a property's braces
 - `field` and `value` inside an accessor
 - `in` and `out` before a type parameter's name
+- `data` before `class`, and `generate` before `function`
 - `_` in a destructuring pattern
 
 Any word, keywords included, can be a **member name**: after `.` or `?.`, and as the name of a function or
@@ -57,7 +58,9 @@ testDecl     = [ "async" ] , "test" , text , block ;
 ## Declarations
 ```ebnf
 classDecl    = [ "global" ] , [ "open" | "abstract" ] , "class" , [ typeParams ] , identifier ,
-               [ "extends" , type ] , classBody ;
+               [ "extends" , type ] , classBody
+             | [ "global" ] , "data" , "class" , [ typeParams ] , identifier , parameters ,
+               ( classBody | ";" ) ;
 classBody    = "{" , { member } , "}" ;
 
 enumDecl     = [ "global" ] , "enum" , identifier , [ "extends" , type ] ,
@@ -71,7 +74,8 @@ traitFunction = { annotation } , [ "static" ] , "function" , [ typeParams ] , me
                ( ";" | block )
              | { annotation } , property ;
 
-implDecl     = "impl" , type , "for" , type , "{" , { { annotation } , ( function | property ) } , "}" ;
+implDecl     = "impl" , type , "for" , type ,
+               ( "{" , { { annotation } , ( function | property ) } , "}" | ";" ) ;   (* ";" derives it *)
 
 member       = { annotation } , memberDecl ;
 memberDecl   = field | property | constDecl | constructor | function | operatorDecl
@@ -80,7 +84,7 @@ field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] 
 constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
 constructor  = [ visibility ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
-function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" ] ,
+function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" | "generate" ] ,
                "function" , [ typeParams ] , memberName , parameters , returnType , ( block | ";" ) ;
                                                             (* ";" only for abstract functions *)
 property     = [ visibility ] , [ "static" ] , [ inheritance ] , type , ":" , memberName ,
@@ -166,7 +170,9 @@ simplePattern = "_"
              | "val" , identifier
              | type , ":" , identifier
              | "(" , pattern , "," , pattern , { "," , pattern } , ")"     (* a tuple *)
-             | qualified , "(" , [ pattern , { "," , pattern } ] , ")"     (* an enum value with data *)
+             | "(" , pattern , ")"                                        (* grouping *)
+             | ( identifier | qualified ) , "(" , [ pattern , { "," , pattern } ] , ")"
+                                                         (* an enum value with data, or a data class *)
              | type                                                       (* a type test *)
              | shift                                                      (* a value *)
              | [ shift ] , ".." , shift ;                                 (* a range: ..3, 1..5 *)
@@ -198,7 +204,7 @@ ternary      = elvis , [ "?" , ternary , ":" , ternary ] ;           (* right-as
 elvis        = logicalOr , [ "?:" , elvis ] ;                 (* right-associative *)
 logicalOr    = andExpr , { "||" , andExpr } ;
 andExpr      = comparison , { "&&" , comparison } ;
-comparison   = range , { compareOp , range } ;              (* chains; see operators.md *)
+comparison   = range , ( { compareOp , range } | "is" , simplePattern ) ;   (* chains; see operators.md *)
 compareOp    = "==" | "!=" | "<" | "<=" | ">" | ">=" | "<=>" | "===" | "!==" ;
 range        = bitOr , [ ".." , bitOr ] | ".." , bitOr ;
 bitOr        = bitXor , { "|" , bitXor } ;
@@ -213,6 +219,7 @@ postfix      = primary , { ( "." | "?." ) , memberName , [ typeArgs ]
                          | "." , decimal                    (* a tuple element: t.0 *)
                          | "(" , [ arguments ] , ")"
                          | "[" , expression , { "," , expression } , "]"
+                         | "[" , bitOr , ".." , "]"           (* a slice to the end *)
                          | "++" | "--" } ;
 arguments    = argument , { "," , argument } ;
 argument     = expression , [ "..." ] ;
@@ -246,7 +253,8 @@ These are resolved by the rules below, not by the grammar alone.
    In a `catchHandler` or `import` it is part of those rules instead.
 7. **Case patterns.** In a `case`, a top-level `|` separates alternatives. Write `(a | b)` for a bitwise or.
    A bare name is read as a type if it names a type, and as a value to compare with otherwise; it never binds a variable.
-   `Name(...)` is an enum value pattern if `Name` is an enum value with data, and a value (a call) otherwise.
+   `Name(...)` is a pattern that takes the value apart if `Name` is an enum value with data or a data class,
+   and a value (a call) otherwise. After `is`, the same rules apply.
    In `case p if cond:`, the `if` starts a guard.
 8. **Labels and declarations.** `name :` followed by `for`, `while` or `do` is a label.
    Otherwise, a statement that starts with `type :` is a declaration. Since no expression can be followed by `:`

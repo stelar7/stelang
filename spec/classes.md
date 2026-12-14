@@ -167,6 +167,37 @@ Dog().speak();  // "it says woof"
 - `switch` type cases and typed handlers match subclasses (see control.md and errors.md).
 - Built-in classes are closed, except `Error` and the built-in errors (see builtin.md), which are open so that errors can extend them.
 
+## Data classes
+A `data class` declares its fields as parameters, and gets the rest written for it:
+```
+global data class Point(i32: x, i32: y);
+
+global data class User(text: name, Option<text>: email) {
+    global function display(): text {
+        return email.map(e -> "{name} <{e}>") ?: name;
+    }
+}
+
+val p = Point(1, 2);
+p.x;                        // 1
+p == Point(1, 2);           // true
+"{p}";                      // "Point(x: 1, y: 2)"
+val (x, y) = p;             // destructuring, in field order
+```
+A data class gets:
+- a constructor taking the fields in order, which is `global` if the class is
+- each field as a read-only `global` property
+- `Equatable`, `Hashable` and `ToText` from its fields (see [deriving](traits.md#deriving)),
+  each only if every field implements it
+- destructuring into a tuple of its fields, as in `val (x, y) = p`, and the pattern `Point(val x, val y)` in a `case` or `is`
+
+Rules:
+- Its fields cannot be changed. To change one, create a new value: `Point(p.x + 1, p.y)`.
+- The body may add functions, properties without storage, consts, operators and `impl`s elsewhere, but no fields and no other constructor.
+- A data class is closed: it cannot be `open` or `abstract`, and cannot extend another class.
+  It can be generic: `data class <T> Pair(T: first, T: second);`
+- `data` is a keyword only before `class`.
+
 ## Generics
 Classes can have generic parameters, declared between `class` and the name.
 When a generic type is used, the arguments come after the name.

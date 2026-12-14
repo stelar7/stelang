@@ -222,6 +222,21 @@ arr[-2]
 Indexing with `[]` outside `-size .. size - 1` panics (see errors.md).
 Use `.get(index)` for an `Option` instead.
 
+### Slicing
+Indexing with a range gives a new array with those elements. Both ends are included, like ranges.
+`a..` (only inside `[]`) goes to the end.
+```
+val arr = [10, 20, 30, 40, 50];
+arr[1..3];       // [20, 30, 40]
+arr[..1];        // [10, 20]
+arr[3..];        // [40, 50]
+"hello"[1..3];   // "ell": text slices by character
+list[2..];       // a List is sliced the same way
+```
+- A slice is a copy: changing it does not change the original.
+- A range end outside the array panics; an empty range (`3..2`) gives an empty slice.
+- Negative indexes are not allowed in a slice; use `arr[(arr.size() - 2)..]`.
+
 Arrays have:
 ```
 .size(): i32

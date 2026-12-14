@@ -38,6 +38,7 @@ c.describe();     // "a shape of area 12.56..."
 ```
 - Inside an `impl`, the type's members can be used directly, including private ones.
 - An `impl` must define every required function, and only functions the trait declares.
+  An `impl` without a body derives the trait instead (see [Deriving](#deriving)).
 - A type implements a trait at most once for each set of type arguments.
 - An `impl` can be written in the module that declares the trait, or the module that declares the type.
   It applies wherever both the trait and the type are visible.
@@ -48,6 +49,48 @@ impl Shape for f64 {
     function area(): f64 { return this * this; }    // `this` is the value
 }
 ```
+
+## Deriving
+An `impl` without a body asks the compiler to write it from the type's fields:
+```
+impl Equatable for Point;       // equal when every field is equal
+impl Hashable for Point;        // combines the fields' hashes
+impl ToText for Point;          // "Point(x: 1, y: 2)"
+impl Comparable for Point;      // compares field by field, in declaration order
+```
+- Only `Equatable`, `Hashable`, `ToText` and `Comparable` can be derived.
+- Every field must implement the trait; otherwise it is a compile error.
+- Fields of a subclass's parents come first. A class that extends another derives only if the parent implements the trait too.
+- A derived `impl` follows the usual rules: it is written in the module of the type, or of the trait.
+
+## Extending existing types
+Functions are added to an existing type, including built-in types, with a trait and an `impl`:
+```
+// text/extras.st7
+global trait TextExtras {
+    function isBlank(): bool;
+    function words(): List<text> {
+        return this.split(RegEx(" +")).asList().filter(w -> w.size() > 0);
+    }
+}
+
+impl TextExtras for text {
+    function isBlank(): bool { return this.trim().size() == 0; }
+}
+```
+```
+import TextExtras from "text/extras";
+
+"  ".isBlank();        // true
+"a b".words();         // ["a", "b"]
+```
+- The trait's functions can be called on the type wherever the trait is visible: in its module, or where it is imported.
+  Without the import, `"  ".isBlank()` is a compile error.
+- Inside the `impl`, `this` is the value, and only the type's members visible to the trait's module can be used
+  (a built-in type's `global` members).
+- A member of the type takes precedence over a trait function with the same name and parameters.
+  Two visible traits that add the same function to a type make calls to it a compile error;
+  call it through the trait instead: `TextExtras.isBlank("  ")`.
 
 ## Trait inheritance
 A trait can extend other traits. Implementing it then requires implementing those too.

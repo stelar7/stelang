@@ -6,6 +6,7 @@ Every source file is a module. A module can contain any number of classes, enums
 A module is named by its path, with `/` as the separator and without the `.st7` extension:
 - `"geometry/point"` is `geometry/point.st7`, relative to the source root
 - `"./point"` and `"../util/text"` are relative to the importing file
+- `"json:parser"` is the module `parser` of the dependency `json` (see project.md)
 
 ## Exports
 Only classes, enums and traits marked `global` can be imported by other modules.

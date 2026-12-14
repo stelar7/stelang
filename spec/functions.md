@@ -49,6 +49,7 @@ open | abstract | override | final override
                        inheritance (see classes.md)
 pure                   has no side effects (see below)
 async                  returns a Task (see concurrency.md)
+generate               produces a sequence of values (see Generators below); not with async
 ```
 ```
 class A {
@@ -100,6 +101,32 @@ A lambda is pure if its body follows the same rules; it can then be passed as a 
 A class's fields, properties, consts and functions share one namespace:
 two members with the same name are a compile error. Overloads (functions with the same name and different parameters) are allowed.
 
+## Generators
+A `generate function` produces a sequence of values lazily, with `yield`.
+Its declared type is the type of each value, and calling it gives an `Iterable` of that type.
+```
+generate function countdown(i32: start): i32 {
+    for (i32: i = start; i > 0; i--) {
+        yield i;
+    }
+}
+
+for (i32: n : countdown(3)) {       // countdown(3) is an Iterable<i32>
+    System.output(n);               // 3, 2, 1
+}
+
+generate function naturals(): u64 {
+    u64: n = 0;
+    while (true) { yield n; n++; }  // endless: values are made only when asked for
+}
+```
+- The body runs only as values are asked for, and pauses at each `yield`. It ends at the end of the body or at `return;`.
+- Each call to `.iterator()` on the result starts the body again from the beginning.
+- Inside a generator, `yield` in a `switch` expression or a handler that gives a value still gives that value.
+  Anywhere else in the body, `yield` produces the next value of the sequence.
+- A generator that can fail (`throws E`) gives an `Iterable<Result<T, E>>`: an error is produced as the last value, and ends the sequence.
+- A generator cannot be `async`. `generate` comes after the other modifiers, and is a keyword only before `function`.
+
 ## Lambdas
 A lambda is a function without a name, written with `->`.
 ```
@@ -131,7 +158,20 @@ Function<text, text..., text>    // a text, then any number of texts
 Function<i32, i32, i32>: add = (a, b) -> a + b;
 add(1, 2);    // 3
 ```
-Named functions can be used as values of a matching `Function` type: `list.map(parseDigit)`.
+### Function references
+A function, constructor or member can be used as a value without calling it, if a `Function` type is expected
+or it has only one overload:
+```
+list.map(parseDigit);                   // a function: Function<text, Result<i32, ParseError>>
+list.map(Math.abs);                     // a static function
+list.map(Point);                        // a constructor: needs a matching overload
+val area = circle.area;                 // a bound member: Function<f64>, calls area() on that circle
+val areaOf = Circle.area;               // an unbound member: Function<Circle, f64>, takes the circle first
+shapes.map(Shape.area);                 // works on traits too
+```
+- `circle.area` is a property read if `area` is a property, and a reference if it is a function: they share one namespace.
+- With several overloads, the expected `Function` type picks one; without one it is a compile error.
+- A reference to a member needs the same visibility as calling it.
 
 ### Capture
 A lambda can read and change the variables around it. They are captured by reference,
