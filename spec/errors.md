@@ -221,6 +221,21 @@ In a function that returns a `Result<T, E>` (written either way):
 - `throw error;` returns `Result.err(error)`
 - `return` with a `Result` returns it as it is
 
+`return` can take typed handlers for a `Result`. Handled errors are replaced by what the handler yields;
+any error the handlers do not match is returned as it is, so they do not need to cover `E`:
+```
+function loadConfig(text: path): Config throws IOError, ParseError {
+    return readConfig(path) catch (NotFoundError: e) {
+        yield Config.defaults();
+    };
+    // a missing file gives the defaults; any other error is returned to the caller
+}
+```
+- Only typed handlers are allowed: with an untyped one the `catch` already covers every error.
+- A handler may also `throw`; the error must match the function's error type.
+- The returned `Result`'s error type must be accepted by the function's error type, minus the handled types.
+- This is the same as `return try readConfig(path) catch (NotFoundError: e) { ... };`.
+
 ## throw
 `throw` returns an error from the function. The error must match the function's error type `E`.
 `throw` is only allowed in a function returning a `Result`.
