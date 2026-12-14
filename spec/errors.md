@@ -70,7 +70,7 @@ if (!save(data)) {
 Testing a `Result` counts as using it, so it is not a discarded `Result`.
 
 ### Unwrapping in if
-`as` in the condition names the value. `else (alias)` names the error.
+`as` in the condition names the value. `else (alias)` or `else (Type: alias)` names the error.
 ```
 if (parse(s) as n) {
     // n is an i32
@@ -94,17 +94,30 @@ if (parseInt(s) as i) {
     // e is the error from parseFloat
 }
 ```
-- When `E` is a union, `e` has the union type; use `switch` to tell the errors apart:
+- The error can be given a type, like in `catch`: `else (ParseError: e)`.
+  Several typed `else` handlers can follow each other; they are tested in order and the first matching type runs.
+  Together they must cover every type in `E`, unless the last one is a plain `else` or an untyped `else (e)`:
 ```
 if (load(path) as config) {
     use(config);
+} else (ParseError: e) {
+    System.output("bad file on line " + e.line);
+} else (IOError: e) {
+    System.output("cannot read: " + e.message());
+}
+
+if (load(path) as config) {
+    use(config);
+} else (NotFoundError: e) {
+    useDefaults();
 } else (e) {
-    switch (e) {
-        case ParseError: { System.output("bad file: " + e.message()); }
-        case IOError: { System.output("cannot read: " + e.message()); }
-    }
+    // e is ParseError | IOError: every error not handled above
+    System.output("failed: " + e.message());
 }
 ```
+- An untyped `else (e)` has the type `E` (a union if there are several), narrowed to the types not handled before it.
+- A typed `else` that cannot match (its type is not in `E`) is a compile error.
+- `else if` cannot follow an error handler.
 
 `while` can unwrap the same way; the loop ends at the first error:
 ```
