@@ -326,14 +326,48 @@ val n = r catch 0;
 ```
 
 ## defer
-`defer` runs a block when the enclosing block is left, whether it ends normally,
-returns, throws, breaks or continues. Deferred blocks run in reverse order.
+`defer` runs a block, or a single statement, when the enclosing block is left,
+whether it ends normally, returns, throws, breaks or continues.
+Deferred code runs in reverse order of the `defer`s.
 ```
 function copy(text: from, text: to) throws IOError {
     val reader = try IO.parse(from).open();
-    defer { reader.close(); }
+    defer reader.close() catch {};
 
     try IO.parse(to).write(try reader.readText());
+}
+```
+
+### Deferring on error
+A `defer` with a handler runs only when the enclosing block is left by throwing an error:
+- `defer (Type: e) { }` runs only for an error of that type (or a subclass).
+- `defer (e) { }` runs for any error.
+- `defer { }` always runs.
+
+Each `defer` is independent: every matching one runs, in reverse order.
+The error is still thrown after the deferred code runs; a `defer` cannot handle it or replace it.
+```
+function save(text: path, text: data) throws IOError {
+    val tmp = path + ".tmp";
+    defer (e) { IO.parse(tmp).delete() catch {}; }
+    defer (NotFoundError: e) { System.output("missing directory for " + path); }
+
+    try IO.parse(tmp).write(data);
+    try IO.parse(tmp).rename(path);
+}
+```
+
+### Errors inside deferred code
+Deferred code cannot `return`, `throw` or use `try`, since it runs while the block is already being left.
+Every `Result` in deferred code must be handled with `catch`, and the handlers must cover every error type:
+```
+defer reader.close() catch (IOError: e) {
+    System.output("could not close: " + e.message());
+};
+
+defer {
+    reader.close() catch {};
+    writer.close() catch (e) { System.output("could not close: " + e.message()); };
 }
 ```
 
