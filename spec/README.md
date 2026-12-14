@@ -5,13 +5,14 @@
 | [type.md](type.md) | primitive types, text and interpolation, numbers and conversions, truthiness, equality, tuples, arrays |
 | [variables.md](variables.md) | typed, `val` and `const` declarations |
 | [operators.md](operators.md) | operators, precedence, compound assignment, ternary, operator overloading |
-| [control.md](control.md) | `if`, loops, `then`, `switch` |
+| [control.md](control.md) | `if`, loops, `then`, `switch`, patterns |
 | [functions.md](functions.md) | functions, variable arguments, `global` / `static` / `pure`, lambdas, `Function` types |
-| [classes.md](classes.md) | classes, constructors, properties, inheritance, generics, bounds and variance, enums |
+| [classes.md](classes.md) | classes, constructors, properties, inheritance, generics, bounds and variance, enums, enums with data, nested classes |
 | [traits.md](traits.md) | traits, `impl`, built-in traits |
 | [errors.md](errors.md) | `Result`, `Option`, `throws`, handlers, `try`, `catch`, `defer`, `assert`, panics |
 | [modules.md](modules.md) | modules, exports and imports |
 | [concurrency.md](concurrency.md) | garbage collection, async/await, threads, channels |
+| [testing.md](testing.md) | `test` blocks |
 | [builtin.md](builtin.md) | the default library |
 | [grammar.md](grammar.md) | the grammar in EBNF |
 

@@ -28,7 +28,7 @@ Keywords:
 ```
 abstract as assert async await break case catch class const continue default defer do else
 enum extends false final for from function global if impl import open operator override panic
-private protected pure return static switch then throw throws trait true try val while yield
+private protected pure return static switch test then throw throws trait true try val while yield
 ```
 Some words are keywords only in one place, and ordinary identifiers elsewhere (so `map.get(key)` works):
 - `get` and `set` inside a property's braces
@@ -43,7 +43,8 @@ module       = { import } , { declaration } ;
 import       = "import" , ( "*" | importName , { "," , importName } ) , "from" , text , ";" ;
 importName   = identifier , [ "as" , identifier ] ;
 
-declaration  = classDecl | enumDecl | traitDecl | implDecl ;
+declaration  = classDecl | enumDecl | traitDecl | implDecl | testDecl ;
+testDecl     = [ "async" ] , "test" , text , block ;
 ```
 
 ## Declarations
@@ -54,7 +55,8 @@ classBody    = "{" , { member } , "}" ;
 
 enumDecl     = [ "global" ] , "enum" , identifier , [ "extends" , type ] ,
                "{" , enumValue , { "," , enumValue } , ";" , { member } , "}" ;
-enumValue    = identifier , [ "(" , [ arguments ] , ")" ] ;
+enumValue    = identifier , [ "(" , [ arguments ] , ")" ]   (* arguments for the enum's constructor *)
+             | identifier , parameters ;                      (* a value with its own fields *)
 
 traitDecl    = [ "global" ] , "trait" , [ typeParams ] , identifier ,
                "{" , { traitFunction } , "}" ;
@@ -64,7 +66,8 @@ traitFunction = "function" , [ typeParams ] , identifier , parameters , returnTy
 
 implDecl     = "impl" , type , "for" , type , "{" , { function | property } , "}" ;
 
-member       = field | property | constDecl | constructor | function | operatorDecl ;
+member       = field | property | constDecl | constructor | function | operatorDecl
+             | [ visibility ] , ( classDecl | enumDecl | traitDecl ) ;   (* nested *)
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
 constructor  = [ "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
@@ -131,7 +134,7 @@ typedPart    = type , ":" , identifier | "_" | "(" , typedPart , { "," , typedPa
 
 assignment   = target , assignOp , expression ;
 target       = postfix ;                                    (* a variable, field or index *)
-assignOp     = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&&=" | "||="
+assignOp     = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "+%=" | "-%=" | "*%=" | "&&=" | "||="
              | "&=" | "|=" | "^=" | "<<=" | ">>=" ;
 
 condition    = expression , [ "as" , identifier ] ;
@@ -151,8 +154,15 @@ forVariable  = type , ":" , identifier
 
 switchStatement = switch , [ elseHandlers ] ;
 switch       = "switch" , "(" , condition , ")" , "{" , { case } , [ default ] , "}" , { catchHandler } ;
-case         = "case" , caseLabel , { "|" , caseLabel } , ":" , block ;
-caseLabel    = type | shift ;                               (* a type, or a value; see the notes *)
+case         = "case" , pattern , [ "if" , expression ] , ":" , block ;
+pattern      = simplePattern , { "|" , simplePattern } ;
+simplePattern = "_"
+             | "val" , identifier
+             | type , ":" , identifier
+             | "(" , pattern , "," , pattern , { "," , pattern } , ")"     (* a tuple *)
+             | qualified , "(" , [ pattern , { "," , pattern } ] , ")"     (* an enum value with data *)
+             | type                                                       (* a type test *)
+             | shift ;                                                    (* a value *)
 default      = "default" , ":" , block ;
 
 elseHandlers = elseHandler , { elseHandler } ;
@@ -178,7 +188,9 @@ lambdaParam  = [ type , [ "..." ] , ":" ] , identifier , [ "..." ] ;
 
 catchExpr    = ternary , { catchHandler } ;
 ternary      = orExpr , [ "?" , expression , ":" , expression ] ;      (* right-associative *)
-orExpr       = andExpr , { "||" , andExpr } ;
+orExpr       = elvis ;
+elvis        = logicalOr , [ "?:" , elvis ] ;                 (* right-associative *)
+logicalOr    = andExpr , { "||" , andExpr } ;
 andExpr      = comparison , { "&&" , comparison } ;
 comparison   = range , { compareOp , range } ;              (* chains; see operators.md *)
 compareOp    = "==" | "!=" | "<" | "<=" | ">" | ">=" | "<=>" | "===" | "!==" ;
@@ -187,11 +199,11 @@ bitOr        = bitXor , { "|" , bitXor } ;
 bitXor       = bitAnd , { "^" , bitAnd } ;
 bitAnd       = shift , { "&" , shift } ;
 shift        = additive , { ( "<<" | ">>" ) , additive } ;
-additive     = multiplicative , { ( "+" | "-" ) , multiplicative } ;
-multiplicative = unary , { ( "*" | "/" | "%" ) , unary } ;
+additive     = multiplicative , { ( "+" | "-" | "+%" | "-%" ) , multiplicative } ;
+multiplicative = unary , { ( "*" | "/" | "%" | "*%" ) , unary } ;
 unary        = ( "+" | "-" | "!" | "++" | "--" | "try" | "assert" | "await" ) , unary
              | postfix ;
-postfix      = primary , { "." , identifier , [ typeArgs ]
+postfix      = primary , { ( "." | "?." ) , identifier , [ typeArgs ]
                          | "." , decimal                    (* a tuple element: t.0 *)
                          | "(" , [ arguments ] , ")"
                          | "[" , expression , "]"
@@ -225,8 +237,10 @@ These are resolved by the rules below, not by the grammar alone.
    `await` takes the same operand: `try await f()` awaits `f()`, then unwraps the `Result` the task gives.
 6. **`as`.** `as` is only allowed at the top level of a `condition`: around the whole condition expression.
    In a `catchHandler` or `import` it is part of those rules instead.
-7. **Case labels.** In a `case`, a top-level `|` separates alternatives. Write `(a | b)` for a bitwise or.
-   A label is read as a type if it names a type, and as a value otherwise.
+7. **Case patterns.** In a `case`, a top-level `|` separates alternatives. Write `(a | b)` for a bitwise or.
+   A bare name is read as a type if it names a type, and as a value to compare with otherwise; it never binds a variable.
+   `Name(...)` is an enum value pattern if `Name` is an enum value with data, and a value (a call) otherwise.
+   In `case p if cond:`, the `if` starts a guard.
 8. **Declarations.** A statement that starts with `type :` is a declaration. Since no expression can be followed by `:`
    at the start of a statement, this needs no lookahead beyond the type.
 9. **Text interpolation.** Inside a text literal, `{` starts an expression that ends at the matching `}`.

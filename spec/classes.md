@@ -291,6 +291,36 @@ enum MyEnum6 extends MyEnum4 {
 }
 ```
 
+### Enums with data
+A value can declare its own fields, in parentheses with types. Each use of such a value creates a new instance
+that carries its own data; the enum is then a choice between a fixed set of shapes, each with its own data.
+```
+global enum Shape {
+    Circle(f64: radius),
+    Rect(f64: width, f64: height),
+    Empty;
+
+    global function area(): f64 {
+        return switch (this) {
+            case Shape.Circle(val r): { yield Math.PI * r * r; }
+            case Shape.Rect(val w, val h): { yield w * h; }
+            case Shape.Empty: { yield 0.0; }
+        };
+    }
+}
+
+val shapes = [Shape.Circle(1.0), Shape.Rect(2.0, 3.0), Shape.Empty];
+val c = Shape.Circle(2.0);
+c.radius;        // 2.0: a value's fields are read-only global properties
+```
+- A value with fields is created by calling it: `Shape.Circle(1.0)`. A value without fields, like `Shape.Empty`, is a single constant.
+- An enum's values either all take arguments for a shared enum constructor (as in `MyEnum2` above), or each declare their own fields, as here.
+  The two styles cannot be mixed in one enum.
+- Values with fields are `Equatable` when all their fields are: same value and equal fields.
+- An enum with data cannot be extended, and has no `from`.
+- A `switch` over an enum with data must cover every value, or have a `default` (see control.md).
+  Its cases can take the data apart with patterns.
+
 ### Enum.from
 `from(object)` returns the first value (in declaration order) that matches, and throws `NoMatchError` if none does:
 1. If the enum has constructor parameters: the first value whose first parameter equals the object.
@@ -321,6 +351,23 @@ class UseEnum {
     }
 }
 ```
+
+## Nested classes
+A class, enum or trait can be declared inside a class. It is used through the outer class's name.
+```
+global class Crypto {
+    global class Base64 {
+        global static function encode(u8[]: input): text { ... }
+    }
+
+    class Table { ... }          // private: only usable inside Crypto
+}
+
+Crypto.Base64.encode(bytes);
+```
+- A nested class is private to the outer class unless it is `global`, and `protected` makes it visible to subclasses too.
+- A nested class has no outer instance: it is like any other class, only named and scoped inside the outer one.
+- The outer class and its nested classes can use each other's private members.
 
 ### Enums as errors
 An enum can extend `Error` (or a class extending it); its values are then errors.

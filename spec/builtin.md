@@ -453,14 +453,21 @@ RegEx(text: pattern): RegEx        // the pattern must be a constant: checked at
 
 ## Crypto
 ```
-A1Z26.encode(text: input): text                    // "abc" -> "1-2-3"
-A1Z26.decode(text: input): text throws ParseError
-Base64.encode(u8[]: input): text
-Base64.decode(text: input): u8[] throws ParseError
-Caesar.encode(text: input, i32: shift): text
-Caesar.decode(text: input, i32: shift): text
-Vigenere.encode(text: input, text: key): text
-Vigenere.decode(text: input, text: key): text
+// nested classes of Crypto (see classes.md)
+Crypto.A1Z26.encode(text: input): text                    // "abc" -> "1-2-3"
+Crypto.A1Z26.decode(text: input): text throws ParseError
+Crypto.Base64.encode(u8[]: input): text
+Crypto.Base64.decode(text: input): u8[] throws ParseError
+Crypto.Caesar.encode(text: input, i32: shift): text
+Crypto.Caesar.decode(text: input, i32: shift): text
+Crypto.Vigenere.encode(text: input, text: key): text
+Crypto.Vigenere.decode(text: input, text: key): text
+```
+
+## Testing
+Only available in `test` blocks (see testing.md).
+```
+assertThrows<E>(Function<Result<T, Error>>: attempt): E      // fails the test unless attempt gives an error of type E
 ```
 
 ## Concurrency

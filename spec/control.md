@@ -102,6 +102,7 @@ A case matches when:
 - the case is a type, and the subject is an instance of it (or implements it, for a trait)
 - the case is a `RegEx`, the subject is `text`, and the whole text matches the pattern
 - the case is `a | b`, and either `a` or `b` matches
+- the case is a pattern, and the subject has its shape (see [Patterns](#patterns))
 
 ```
 switch (condition) {
@@ -164,6 +165,36 @@ switch (v) {
     }
 }
 ```
+
+### Patterns
+A case label can be a pattern, which checks the shape of the subject and takes it apart into new variables.
+```
+_                       matches anything
+42, "text", ..3         a value: matches if equal (==)
+i32                     a type: matches values of that type (or subclass, or trait implementation)
+val name                matches anything, and names it
+i32: name               matches values of that type, and names them as that type
+(p1, p2, ...)           a tuple: matches if each element matches its pattern
+Shape.Circle(p1)        an enum value with data: matches that value, and its fields against the patterns
+p1 | p2                 either pattern (both sides must bind the same names, with the same types)
+```
+New variables are always introduced with `val` or `Type:`; a bare name is a value to compare with.
+```
+val limit = 10;
+switch (point) {
+    case (0, 0):                  { System.output("origin"); }
+    case (val x, 0):              { System.output("on the x axis at {x}"); }
+    case (limit, val y):          { System.output("at the limit, y = {y}"); }   // limit is compared, not bound
+    case (val x, val y) if x == y: { System.output("on the diagonal"); }
+    default:                      { System.output("somewhere else"); }
+}
+```
+- A pattern can be followed by a **guard**, `if condition`: the case only matches if the condition is also true.
+  The guard can use the pattern's variables.
+- Variables from a pattern are in scope in the guard and the case's block.
+- A switch is checked for coverage: over an enum, every value must be covered (guarded cases do not count),
+  unless there is a `default`. A switch expression must always be covered (see "switch as an expression" below).
+- A case that can never match, because earlier cases cover everything it would match, is a compile error.
 
 When the subject is a `Result`, the cases match its value and `else (Type: e)` handlers
 after the cases handle its error (see errors.md).
