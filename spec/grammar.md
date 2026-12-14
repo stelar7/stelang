@@ -49,7 +49,8 @@ Some words are keywords only in one place, and ordinary identifiers elsewhere (s
 - `_` in a destructuring, `case` or `is` pattern, where it matches anything (it is never an identifier)
 
 Any word, keywords included, can be a **member name**: after `.` or `?.`, and as the name of a function or
-property where it is declared (`Enum.from(...)`, `path.open()`, `static function default()`).
+property declared in a class, enum or trait (`Enum.from(...)`, `path.open()`, `static function default()`).
+Module functions and consts use ordinary identifiers.
 Local variables, parameters and types cannot use keywords as names.
 
 ## Modules
@@ -275,11 +276,13 @@ These are resolved by the rules below, not by the grammar alone.
    `try await f().g()` awaits `f()`, then unwraps the `Result` the task gives and any `Result` from `.g()`.
 6. **`as`.** `as` is only allowed at the top level of a `condition`: around the whole condition expression.
    In a `catchHandler` or `import` it is part of those rules instead.
-7. **Case patterns.** In a `case`, a top-level `|` separates alternatives. Write `(a | b)` for a bitwise or.
+7. **Case patterns.** In a `case` or after `is`, `|` separates alternatives, also inside parentheses: `x is ("MS" | "SM")`.
+   When both sides are types, the alternatives are the same as a union type. To compare with a bitwise or,
+   compute it outside the pattern: `val mask = a | b;`, then `case mask:`.
    A bare name is read as a type if it names a type, and as a value to compare with otherwise; it never binds a variable.
    `Name(...)` is a pattern that takes the value apart if `Name` is an enum value with data or a data class,
    and a value (a call) otherwise. After `is`, the same rules apply.
-   A union type in a pattern needs parentheses: `case (i32 | text): v:`, since a top-level `|` separates alternatives.
+   A union type with a binding needs parentheses: `case (i32 | text): v:`.
    In the middle of a ternary, `x is T : name` would be ambiguous with the `:` of the ternary:
    the `:` always ends the middle operand, so write `c ? (x is T: v) : y`.
    In `case p if cond:`, the `if` starts a guard.

@@ -70,13 +70,13 @@ Functions are added to an existing type, including built-in types, with a trait 
 // text/extras.st7
 global trait TextExtras {
     function isBlank(): bool;
-    function words(): List<text>;
+    function initials(): text;
 }
 
 impl TextExtras for text {
     function isBlank(): bool { return this.trim().size() == 0; }
-    function words(): List<text> {
-        return this.split(RegEx(" +")).asList().filter(w -> w.size() > 0);
+    function initials(): text {
+        return text.of(this.words().asList().map(w -> w[0]).asArray()...);
     }
 }
 ```
@@ -84,7 +84,7 @@ impl TextExtras for text {
 import TextExtras from "text/extras";
 
 "  ".isBlank();        // true
-"a b".words();         // ["a", "b"]
+"Ada Lovelace".initials();   // "AL"
 ```
 - The trait's functions can be called on the type wherever the trait is visible: in its module, or where it is imported.
   Without the import, `"  ".isBlank()` is a compile error.
@@ -185,7 +185,7 @@ trait <in T> Comparable {
     function compare(T: other): i32;    // negative if this is less, 0 if equal, positive if greater
 }
 ```
-Gives `<=>`, `<`, `<=`, `>` and `>=`, and is used by `List.sort()`, `Stream.sorted()`, `Stream.min()` and `Stream.max()` without a comparator.
+Gives `<=>`, `<`, `<=`, `>` and `>=`, and is used by `List.sort()`, `Stream.sorted()`, `Iterable.min()` and `max()`, and `Stream.min()` and `max()` without a comparator.
 Numbers, `char`, `text` and tuples implement it already (`char` and `text` compare code points).
 
 ### Hashable
@@ -252,7 +252,8 @@ naturals().filter(n -> n % 2 == 0).map(n -> n * n).take(5).asList();   // [0, 4,
 ```
 A lazy `Iterable` can be read again, starting over, if its source can: arrays, `text`, `List`, `Set`, `Map` and generators.
 Over a `Stream` or `Channel` it can be read once, like its source.
-A type's own functions with the same name win, so `List.map` still gives a `List` and `Stream.filter` a `Stream`.
+A type's own function with the same name and parameters wins, so `List.map` still gives a `List` and `Stream.filter` a `Stream`;
+`Stream.count()` does not hide `count(predicate)`.
 To use the trait's version instead, call it through the trait: `Iterable.map(set, f)` gives a lazy `Iterable`
 even where `Set.map` would need a `Hashable` result.
 

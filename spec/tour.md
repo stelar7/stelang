@@ -390,7 +390,7 @@ async function main() throws IOError {
 
     // part 2 is slower: check every equation on the thread pool at once
     val checks = equations.map(e -> Task.spawn(() -> solvable(e, concat: true) ? e.target : 0i64));
-    val part2 = (await Task.all(checks)).sum();
+    val part2 = await Task.all(checks).sum();       // await, then sum the results
 
     System.output("part 1: {part1}");
     System.output("part 2: {part2}");

@@ -25,7 +25,7 @@ import Parser from "json:parser";           // src/parser.st7 in the json projec
 import Point from "geometry:shapes/point";
 ```
 - Paths without `:` are modules of the project itself.
-- Only `global` classes, enums, traits and type aliases of a dependency can be imported, as for any module.
+- Only `global` classes, enums, traits, type aliases, functions and consts of a dependency can be imported, as for any module.
 - A test dependency can be imported like any other, but its names can only be used inside `test` blocks.
 - A project's own dependencies are not visible to the projects that depend on it, unless they list them too.
 

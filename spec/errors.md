@@ -108,6 +108,10 @@ function find(text: name): Option<User> {
 Option<i32>: limit = 10;
 ```
 The conversion is one level deep: a `T` does not become an `Option<Option<T>>`.
+- It applies to assignments, arguments and returns, not to the operands of `==`: `grid.at(p) == '#'` is a compile error;
+  write `grid.at(p).contains('#')`.
+- Among overloads, one that needs no conversion is preferred to one that does.
+- Type arguments are inferred first, then the conversion applies: for `orDefault(Option<T>: value)`, `orDefault(5)` infers `T` as `i32`.
 An `Option<T>` is unwrapped and handled exactly like a `Result<T, NoValueError>`.
 Everything in this file about `Result` applies to it, with `NoValueError` as the error:
 ```
@@ -324,6 +328,7 @@ val user = try Json.parse(source).as<User>();
 - Handlers written right after a `try` expression belong to the `try`, and handle errors from any part of its chain:
   `try a().b().size() catch (T: e) { yield 0; }`.
 - To leave a later `Result` or `Option` wrapped, end the chain with parentheses: `(try a()).b()` unwraps only `a()`.
+- `await` takes the same chain (see concurrency.md): `try await f().g()` waits for `f()`, then unwraps its `Result` and any from `.g()`.
 
 ## return
 `return` with a `Result` returns it as it is. Coverage: **partial**; errors no handler matches are returned.

@@ -10,7 +10,7 @@ Functions and consts can be declared directly in a module, outside any class:
 // text/stats.st7
 global const VOWELS = "aeiou";
 
-global pure function vowels(text: s): i32 {
+global pure function vowels(text: s): i64 {
     return s.chars().count(c -> VOWELS.contains("{c}"));
 }
 
@@ -42,7 +42,7 @@ Members of an imported class still follow the function rules in functions.md:
 only `global` functions and properties can be used from outside the class.
 
 ## Imports
-Imports come first in a file, before any class. An import names one or more classes, enums, traits, type aliases, functions or consts, or `*`.
+Imports come first in a file, before any declaration. An import names one or more classes, enums, traits, type aliases, functions or consts, or `*`.
 ```
 // one class
 import Point from "geometry/point";
@@ -58,8 +58,9 @@ import * from "geometry/point";
 ```
 
 ### Name conflicts
-- A class declared in the module, or imported by name, takes precedence over a name from `import *`.
-- Two by-name imports (including two names in the same list), or a by-name import and a class in the module, with the same name are a compile error. Use `as` to rename one.
+These rules apply to every kind of declaration: classes, enums, traits, aliases, functions and consts.
+- A declaration in the module, or a name imported by name, takes precedence over a name from `import *`.
+- Two by-name imports (including two names in the same list), or a by-name import and a declaration in the module, with the same name are a compile error. Use `as` to rename one.
 - Two `import *` providing the same name are a compile error only where that name is used.
 
 Modules may import each other in a cycle.
@@ -67,4 +68,4 @@ Modules may import each other in a cycle.
 ## The default library
 The classes in builtin.md (`System`, `Math`, `List`, `Map`, `Error` and so on)
 are imported automatically into every module.
-A class declared in the module, or an explicit import, with the same name takes precedence over them.
+A declaration in the module, or an explicit import, with the same name takes precedence over them.

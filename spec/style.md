@@ -29,8 +29,9 @@ Conventions for stelang code. The compiler does not enforce them; a formatter an
 ## File layout
 In this order, separated by blank lines:
 1. imports, sorted by module path, `import *` last
-2. the module's main `global` class, named like the file in PascalCase (`point_cache.st7` holds `PointCache`)
-3. other classes, enums and traits
+2. module consts, then the module's main declarations: its `global` class, named like the file in PascalCase
+   (`point_cache.st7` holds `PointCache`), or its `global` functions
+3. other classes, enums, traits and private module functions
 4. `impl`s
 5. `test` blocks
 

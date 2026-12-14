@@ -65,7 +65,7 @@ sum(0, arr...);   // 6
 A function can have these modifiers, in this order:
 ```
 global | protected     visibility: callable from other classes, or from subclasses (see classes.md);
-                       without either, a function is private to its class
+                       without either, a function is private to its class (or module, for a module function)
 static                 belongs to the class, not an instance: called on the class name, and has no `this`
 open | abstract | override | final override
                        inheritance (see classes.md)

@@ -88,6 +88,8 @@ char.of(u32: code): Option<char>  // empty if code is not a valid code point
 ```
 .at(i32: index): Option<char>                 // the character at index; negative counts from the end
 .chars(): char[]
+.indices(): i32[]                             // 0..<size()
+s[i32: index]: char                           // panics outside -size .. size - 1
 text.of(char...: chars): text                 // text.of('a', 'b') is "ab"
 .contains(text: part): bool
 .startsWith(RegEx: pattern): bool
@@ -262,7 +264,8 @@ List.empty(): List<T>
 
 list[i32: index]: T                       // read; panics outside -size .. size - 1, like arrays
 list[i32: index] = T: value               // write
-list[a..b], list[..b], list[a..]: List<T> // a slice: a new List (see type.md)
+list[a..b], list[a..<b], list[..b], list[..<b], list[a..]: List<T>   // a slice: a new List (see type.md)
+.indices(): i32[]                         // 0..<size()
 
 .add(T...: values)
 .addAll(List<T>: other)

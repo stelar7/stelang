@@ -51,7 +51,9 @@ async function sizes(text...: urls): i32[] throws HttpError {
     return lengths.asArray();
 }
 ```
-- `await` binds like `try`: `try await f()` waits for the task, then unwraps the `Result` it holds.
+- `await` binds like `try`, to the whole chain after it: it waits for the first `Task` in the chain, and the rest of the chain
+  works on the task's value. `try await f()` waits for the task, then unwraps the `Result` it holds;
+  `await Task.all(tasks).size()` waits, then calls `.size()` on the list.
 - A `Task` must be awaited, returned, or passed on; discarding one is a compile error, like a `Result`.
   To start a task and not wait for it, call `.detach()` on it.
 

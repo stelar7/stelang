@@ -286,7 +286,7 @@ global class <out T> Broken {
 ```
 The compiler checks that `out` parameters are only used in output positions and `in` parameters only in input positions.
 A private field of type `T` does not count, since nothing outside the class can write to it, and neither do constructors.
-Built-in types also allow a few functions that only read a `T` they are given, never storing it, such as `Option.valueOr(T)`
+Built-in types also allow a few functions that only read a `T` they are given, never storing it, such as `Option.valueOr(T)`, `Option.contains(T)`
 and the read-only views' `contains` (see builtin.md).
 
 Variance of the built-in types:
