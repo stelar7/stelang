@@ -1,6 +1,6 @@
 # Default classes
 
-These classes are imported into every module (see modules.md).
+These classes are imported into every module (see modules.md), along with the test function `assertThrows` (see Testing).
 
 ## Notation
 ```
@@ -76,8 +76,8 @@ Option.empty(): Option<T>
 .replace(text: part, text: with): text        // every occurrence
 .reverse(): text
 .repeat(i32: times): text
-.substring(i32: from): text
-.substring(i32: from, i32: to): text          // to is exclusive; indexes are clamped to the text
+.substring(i32: start): text
+.substring(i32: start, i32: end): text        // end is exclusive; indexes are clamped to the text
 .size(): i32                                  // in characters (Unicode code points)
 .stretch(i32: length): text                   // repeats or cuts the text to exactly length characters
 .split(RegEx: separator): text[]
@@ -236,7 +236,7 @@ List.empty(): List<T>
 .distinct(): List<T>
 .sort(comparator): List<T>
 .sort(): List<T>                          // T must be Comparable
-.sublist(i32: from, i32: to): List<T>     // to is exclusive
+.sublist(i32: start, i32: end): List<T>   // end is exclusive
 
 .asStream(): Stream<T>
 .asArray(): T[]

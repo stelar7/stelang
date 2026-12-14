@@ -6,6 +6,7 @@ and quoted text is literal. The other files describe what each construct means.
 ## Lexical
 ```ebnf
 identifier   = letter , { letter | digit | "_" } ;          (* not a keyword *)
+memberName   = identifier | keyword ;                      (* see below *)
 letter       = "a".."z" | "A".."Z" | "_" ;
 
 integer      = ( decimal | hex | binary ) , [ intSuffix ] ;
@@ -29,7 +30,7 @@ Keywords:
 ```
 abstract as assert async await break case catch class const continue default defer do else
 enum extends false final for from function global if impl import open operator override panic
-private protected pure return static switch test then throw throws trait true try val while yield
+private protected pure return static super switch test then this throw throws trait true try val while yield
 ```
 Some words are keywords only in one place, and ordinary identifiers elsewhere (so `map.get(key)` works):
 - `get` and `set` inside a property's braces
@@ -37,14 +38,18 @@ Some words are keywords only in one place, and ordinary identifiers elsewhere (s
 - `in` and `out` before a type parameter's name
 - `_` in a destructuring pattern
 
+Any word, keywords included, can be a **member name**: after `.` or `?.`, and as the name of a function or
+property where it is declared (`Enum.from(...)`, `reader.open()`, `static function default()`).
+Local variables, parameters and types cannot use keywords as names.
+
 ## Modules
 ```ebnf
-module       = { import } , { declaration } ;
+module       = { import } , { topDecl } ;
 
 import       = "import" , ( "*" | importName , { "," , importName } ) , "from" , text , ";" ;
 importName   = identifier , [ "as" , identifier ] ;
 
-declaration  = { annotation } , ( classDecl | enumDecl | traitDecl | implDecl | testDecl ) ;
+topDecl      = { annotation } , ( classDecl | enumDecl | traitDecl | implDecl | testDecl ) ;
 annotation   = "@" , identifier , [ "(" , [ arguments ] , ")" ] ;
 testDecl     = [ "async" ] , "test" , text , block ;
 ```
@@ -57,28 +62,28 @@ classBody    = "{" , { member } , "}" ;
 
 enumDecl     = [ "global" ] , "enum" , identifier , [ "extends" , type ] ,
                "{" , enumValue , { "," , enumValue } , ";" , { member } , "}" ;
-enumValue    = identifier , [ "(" , [ arguments ] , ")" ]   (* arguments for the enum's constructor *)
-             | identifier , parameters ;                      (* a value with its own fields *)
+enumValue    = { annotation } , identifier , [ "(" , [ arguments ] , ")" ]   (* arguments for the enum's constructor *)
+             | { annotation } , identifier , parameters ;     (* a value with its own fields *)
 
 traitDecl    = [ "global" ] , "trait" , [ typeParams ] , identifier , [ "extends" , type , { "," , type } ] ,
                "{" , { traitFunction } , "}" ;
-traitFunction = [ "static" ] , "function" , [ typeParams ] , identifier , parameters , returnType ,
+traitFunction = { annotation } , [ "static" ] , "function" , [ typeParams ] , memberName , parameters , returnType ,
                ( ";" | block )
-             | property ;
+             | { annotation } , property ;
 
-implDecl     = "impl" , type , "for" , type , "{" , { function | property } , "}" ;
+implDecl     = "impl" , type , "for" , type , "{" , { { annotation } , ( function | property ) } , "}" ;
 
 member       = { annotation } , memberDecl ;
 memberDecl   = field | property | constDecl | constructor | function | operatorDecl
-             | [ visibility ] , ( classDecl | enumDecl | traitDecl ) ;   (* nested *)
+             | [ "protected" ] , ( classDecl | enumDecl | traitDecl ) ;   (* nested; private unless global or protected *)
 field        = [ "protected" ] , type , ":" , identifier , [ "=" , expression ] , ";" ;
 constDecl    = "const" , identifier , "=" , expression , { "," , identifier , "=" , expression } , ";" ;
-constructor  = [ "protected" ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
+constructor  = [ visibility ] , identifier , parameters , [ throwsClause ] , ( ";" | block ) ;
                                                             (* the identifier is the class name *)
 function     = [ visibility ] , [ "static" ] , [ inheritance ] , [ "pure" ] , [ "async" ] ,
-               "function" , [ typeParams ] , identifier , parameters , returnType , ( block | ";" ) ;
+               "function" , [ typeParams ] , memberName , parameters , returnType , ( block | ";" ) ;
                                                             (* ";" only for abstract functions *)
-property     = [ visibility ] , [ "static" ] , [ inheritance ] , type , ":" , identifier ,
+property     = [ visibility ] , [ "static" ] , [ inheritance ] , type , ":" , memberName ,
                "{" , accessor , [ accessor ] , "}" , [ "=" , expression , ";" ] ;
 accessor     = [ "global" | "protected" | "private" ] , ( "get" | "set" ) , ( ";" | block ) ;
 visibility   = "global" | "protected" ;                     (* private when omitted *)
@@ -97,15 +102,14 @@ typeParam    = [ "in" | "out" ] , identifier , [ "extends" , type , { "&" , type
 
 ## Types
 ```ebnf
-type         = baseType , { "[" , "]" } ;
+type         = [ "pure" ] , baseType , { "[" , "]" } ;      (* "pure" only before Function<...> *)
 baseType     = identifier , [ typeArgs ]                    (* i32, text, List<i32>, MyClass *)
              | "(" , type , "," , type , { "," , type } , ")"   (* a tuple *)
-             | qualified ;                                  (* DbError.TIMEOUT, only in handlers *)
+             | qualified ;                                  (* a nested type: Crypto.Base64 *)
 typeArgs     = "<" , typeArg , { "," , typeArg } , ">" ;
 typeArg      = type , [ "..." ]                             (* "..." only in Function<...> *)
-             | "pure" , type                                (* pure Function<...> *)
              | type , { "|" , type } ;                      (* unions, only as an error type *)
-qualified    = identifier , "." , identifier ;
+qualified    = identifier , "." , identifier , { "." , identifier } , [ typeArgs ] ;
 ```
 
 ## Statements
@@ -113,7 +117,7 @@ qualified    = identifier , "." , identifier ;
 block        = "{" , { statement } , "}" , { catchHandler } ;
 
 statement    = block
-             | declaration-statement
+             | varDecl , ";" | constDecl
              | ifStatement | whileStatement | doWhileStatement | forStatement | switchStatement
              | "return" , [ expression ] , ";"
              | "throw" , expression , ";"
@@ -125,9 +129,7 @@ statement    = block
              | assignment , ";"
              | expression , ";" ;
 
-declaration-statement
-             = declaration , ";" | constDecl ;
-declaration  = type , ":" , identifier , [ "=" , expression ]
+varDecl      = type , ":" , identifier , [ "=" , expression ]
              | "val" , identifier , "=" , expression
              | destructure , "=" , expression ;
 
@@ -151,7 +153,7 @@ whileStatement = "while" , "(" , condition , ")" , statement , [ elseHandlers ] 
 doWhileStatement = "do" , block , "while" , "(" , expression , ")" , [ "then" , block ] , [ ";" ] ;
 
 forStatement = "for" , "(" , forHeader , ")" , statement , [ elseHandlers ] , [ "then" , block ] ;
-forHeader    = [ declaration | assignment ] , ";" , [ condition ] , ";" , [ assignment | expression ]
+forHeader    = [ varDecl | assignment ] , ";" , [ condition ] , ";" , [ assignment | expression ]
              | forVariable , ":" , expression ;
 forVariable  = type , ":" , identifier
              | destructure ;
@@ -166,7 +168,8 @@ simplePattern = "_"
              | "(" , pattern , "," , pattern , { "," , pattern } , ")"     (* a tuple *)
              | qualified , "(" , [ pattern , { "," , pattern } ] , ")"     (* an enum value with data *)
              | type                                                       (* a type test *)
-             | shift ;                                                    (* a value *)
+             | shift                                                      (* a value *)
+             | [ shift ] , ".." , shift ;                                 (* a range: ..3, 1..5 *)
 default      = "default" , ":" , block ;
 
 elseHandlers = elseHandler , { elseHandler } ;
@@ -191,8 +194,7 @@ lambdaParams = identifier
 lambdaParam  = [ type , [ "..." ] , ":" ] , identifier , [ "..." ] ;
 
 catchExpr    = ternary , { catchHandler } ;
-ternary      = orExpr , [ "?" , expression , ":" , expression ] ;      (* right-associative *)
-orExpr       = elvis ;
+ternary      = elvis , [ "?" , ternary , ":" , ternary ] ;           (* right-associative *)
 elvis        = logicalOr , [ "?:" , elvis ] ;                 (* right-associative *)
 logicalOr    = andExpr , { "||" , andExpr } ;
 andExpr      = comparison , { "&&" , comparison } ;
@@ -207,7 +209,7 @@ additive     = multiplicative , { ( "+" | "-" | "+%" | "-%" ) , multiplicative }
 multiplicative = unary , { ( "*" | "/" | "%" | "*%" ) , unary } ;
 unary        = ( "+" | "-" | "!" | "++" | "--" | "try" | "assert" | "await" ) , unary
              | postfix ;
-postfix      = primary , { ( "." | "?." ) , identifier , [ typeArgs ]
+postfix      = primary , { ( "." | "?." ) , memberName , [ typeArgs ]
                          | "." , decimal                    (* a tuple element: t.0 *)
                          | "(" , [ arguments ] , ")"
                          | "[" , expression , { "," , expression } , "]"
@@ -217,6 +219,7 @@ argument     = expression , [ "..." ] ;
 
 primary      = literal
              | identifier , [ typeArgs ]
+             | "this" | "super"
              | "(" , expression , ")"
              | "(" , expression , "," , expression , { "," , expression } , ")"    (* a tuple *)
              | "[" , [ expression , { "," , expression } ] , "]"

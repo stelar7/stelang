@@ -147,8 +147,8 @@ The condition follows the truthiness rules in type.md. A ternary takes no error 
 Ternaries nest to the right: `a ? b : c ? d : e` is `a ? b : (c ? d : e)`.
 
 ## Precedence
-From highest to lowest. Binary operators of equal precedence are left-associative,
-except assignment, which is right-associative.
+From highest to lowest. Binary operators of equal precedence are left-associative, except `?:` and the ternary, which are right-associative.
+Assignment is a statement, not an operator (see below).
 ```
 1.  ()  []  .  ?.  x++  x--             call, index, member, optional member, postfix
 2.  ++x  --x  +x  -x  !  try  assert  await   prefix / unary (`try`, `assert` and `await` apply to the chain after them, see errors.md)

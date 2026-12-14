@@ -96,6 +96,7 @@ impl Copyable for Point {
 ```
 Inside a class, `Self` is that class. In an `open` class, a function returning `Self` must be overridden
 by every subclass, so that it always returns the subclass's own type.
+Built-in functions returning `Self`, such as `Error.wrap`, are exempt: the compiler provides them for every subclass.
 A trait that uses `Self` in a parameter (such as `function equals(Self: other): bool`) can only be used as a bound,
 not as a type on its own, since two values of the trait could be of different types.
 
@@ -121,7 +122,8 @@ function <T extends Shape & ToText> report(T: shape) {
 ```
 
 ## Built-in traits
-These traits are used by the language itself.
+These traits are used by the language itself. `Sendable` is also built in, but cannot be implemented: the compiler decides
+which types are `Sendable` (see concurrency.md).
 
 ### Equatable
 ```
@@ -148,7 +150,7 @@ trait Hashable {
 }
 ```
 Required for `Map` keys. Values that are `==` must have the same hash.
-Numbers, `bool`, `text`, enums, arrays, tuples, `Option` and `Result` implement it already.
+Integers, `bool`, `text`, enums, arrays, tuples, `Option` and `Result` implement it already. Floats do not, since `NaN != NaN`.
 
 ### ToText
 ```
@@ -157,16 +159,16 @@ trait ToText {
 }
 ```
 Used by text interpolation and by `+` with a text (see type.md).
-Numbers, `bool`, `text`, enums, arrays, tuples, `List`, `Map`, `Option` and `Result` implement it already
-(arrays and lists as `[1, 2, 3]`, tuples as `(1, 2)`, enums by their name).
+Numbers, `bool`, `text`, enums, arrays, tuples, `List`, `Set`, `Map`, `Option` and `Result` implement it already
+(arrays and lists as `[1, 2, 3]`, sets as `{1, 2, 3}`, tuples as `(1, 2)`, enums by their name).
 
 ### Iterable
 ```
-trait <T> Iterable {
+trait <out T> Iterable {
     function iterator(): Iterator<T>;
 }
 
-trait <T> Iterator {
+trait <out T> Iterator {
     function next(): Option<T>;     // empty when there are no more values
 }
 ```

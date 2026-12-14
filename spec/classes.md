@@ -2,7 +2,8 @@
 
 A class marked `global` can be imported by other modules (see modules.md).
 
-Class bodies contain only declarations (fields, properties, consts, constructors, functions and operators).
+Class bodies contain only declarations (fields, properties, consts, constructors, functions, operators,
+and nested classes, enums and traits).
 Statements must be inside a function.
 
 ```
@@ -80,7 +81,7 @@ global class Temperature {
 - A property that uses `field`, or has an accessor without a body, stores a value; one that does neither is computed.
 - Accessors cannot fail: a property's type cannot be a `Result`, and accessors cannot `throw`.
   Use a function for something that can fail.
-- An accessor's visibility can be `global` or `private`, and cannot be wider than the property's.
+- An accessor's visibility can be `global`, `protected` or `private`, and cannot be wider than the property's.
 - Properties can be `static`: `global static i32: instances { get; private set; }`.
 - A trait can require a property: `i32: size { get; }` (see traits.md).
 
@@ -164,7 +165,7 @@ Dog().speak();  // "it says woof"
 ### Inheritance and other features
 - A subclass has every trait its parent implements (see traits.md), and can be used wherever the parent is expected.
 - `switch` type cases and typed handlers match subclasses (see control.md and errors.md).
-- Built-in classes are closed, except `Error`, which is open so that errors can extend it.
+- Built-in classes are closed, except `Error` and the built-in errors (see builtin.md), which are open so that errors can extend them.
 
 ## Generics
 Classes can have generic parameters, declared between `class` and the name.
@@ -250,6 +251,7 @@ Enum values are constants: their fields cannot be changed.
 
 The parameters of an enum constructor are stored as read-only `global` properties with the same name,
 so `MyEnum2.A.value` can be read from anywhere the enum is visible.
+An enum without its own constructor uses its parent enum's constructor.
 
 ```
 enum MyEnum {
@@ -330,7 +332,7 @@ c.radius;        // 2.0: a value's fields are read-only global properties
 
 ```
 class UseEnum {
-    function test() {
+    function demo() {
         // a reference to the enum value
         MyEnum.A;
         MyEnum2.A;

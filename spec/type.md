@@ -102,8 +102,9 @@ if it does not fit in an i32 it is an i64.
 ```
 
 ### Conversions
-Integers convert implicitly only when every value fits:
-`i32` to `i64`, `u8` to `i16` or `u16`, and any integer to an `f64` if it has at most 32 bits.
+Integers convert implicitly only when every value fits: to any wider integer type that holds every value
+(`i8` to `i16`, `u8` to `i16` or `u16`, `u32` to `i64`, and so on, but never signed to unsigned),
+and to an `f64` if the integer has at most 32 bits.
 Other conversions are written by calling the type:
 ```
 i32(x)              // wraps if x does not fit (keeps the low bits), truncates floats toward zero
@@ -149,8 +150,8 @@ FALSE;
 ## Equality
 `==` and `!=` compare values, using the `Equatable` trait (see traits.md):
 - numbers, `bool` and `text` compare by value
-- arrays, `List`, `Map`, `Option` and `Result` compare their contents with `==`
-- enum values are equal only to themselves
+- arrays, tuples, `List`, `Set`, `Map`, `Option` and `Result` compare their contents with `==`
+- enum values are equal only to themselves, except values with data, which are equal when their fields are (see classes.md)
 - a class can be compared with `==` only if it implements `Equatable`; otherwise it is a compile error
 
 `===` and `!==` compare identity: whether two references are the same object.
@@ -186,10 +187,10 @@ function divide(i32: a, i32: b): (i32, i32) {
 
 ### Destructuring
 A tuple can be taken apart into variables, in a declaration or a `for` loop.
-Each part has a type, or `val`, or `_` to skip it.
+Either `val (...)` infers every part, or each part has a type; in both, `_` skips a part.
 ```
 val (q, r) = divide(17, 5);                 // q is 3, r is 2
-(i32: q, _) = divide(17, 5);                // a type for each part; _ skips one
+(i32: quotient, _) = divide(17, 5);         // a type for each part; _ skips one
 
 for ((text: name, i32: count) : counts) {   // a Map is Iterable as (K, V) tuples
     System.output("{name}: {count}");

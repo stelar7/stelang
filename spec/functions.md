@@ -73,7 +73,7 @@ class A {
 }
 
 class B {
-    function test() {
+    function demo() {
         A.add2ToFive(2);       // 7
         A.add3(2);             // 5
         A().addToCount(1);     // 1

@@ -478,11 +478,11 @@ Each case body is a block of its own and can have its own handlers:
 whether it ends normally, returns, throws, breaks or continues.
 Deferred code runs in reverse order of the `defer`s.
 ```
-function copy(text: from, text: to) throws IOError {
-    val reader = try IO.parse(from).open();
+function copy(text: source, text: target) throws IOError {
+    val reader = try IO.parse(source).open();
     defer reader.close() catch {};
 
-    try IO.parse(to).write(try reader.readText());
+    try IO.parse(target).write(try reader.readText());
 }
 ```
 
@@ -578,8 +578,8 @@ An enum that extends `Error` (or a class extending it) is an error type, and eac
 ```
 global enum DbError extends Error {
     TIMEOUT("the query timed out"), LOCKED("the table is locked"), GONE("the connection was lost");
-    DbError(text: message) {
-        super(message);
+    DbError(text: reason) {        // not `message`: that would clash with Error's message()
+        super(reason);
     }
 }
 
@@ -591,11 +591,11 @@ function query(text: sql): Rows throws DbError {
 A handler matches the whole enum; use a `switch` to tell the values apart:
 ```
 val rows = query(sql) catch (DbError: e) {
-    switch (e) {
+    yield switch (e) {
         case DbError.TIMEOUT: { yield try query(sql); }       // try once more
         case DbError.LOCKED:  { yield Rows.empty(); }
         default:              { throw ServiceError("database unavailable"); }
-    }
+    };
 };
 ```
 An enum error's values are a fixed set, so they cannot carry a cause: calling `.wrap` on one is a compile error.
@@ -632,6 +632,7 @@ A constructor that calls a fallible `super(...)` must handle it like any other c
 
 ### Fallible initializers
 Field and `const` initializers handle their own errors, with `catch` or `assert` on the expression:
+`Image` here is a user class:
 ```
 global class Theme {
     const ICON = Image.load("icons/app.png") catch Image.blank();
@@ -685,6 +686,8 @@ Built-in operations panic on:
 - `.value()` on a `Result` holding an error, or on an empty `Option`
 - a failed `assert`, unless it was given an `Error` to throw
 - `assert` on a `Result` holding an error, or an empty `Option`
+- `send` on a closed `Channel`
+- a cycle between `const` or static property initializers that the compiler cannot detect (see variables.md)
 
 If the program's entry function throws an error, the error's message is printed
 and the program ends with exit code 1.

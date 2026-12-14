@@ -124,47 +124,41 @@ A case matches when:
 
 ```
 switch (condition) {
-    case test: {
+    case expected: {
         // code
     }
 
-    // default is added automatically if not specified
+    // without a default, a switch statement does nothing when no case matches
     default: {
         // code
     }
 }
 
 
-// these all match, but only the first will run
+// cases are tried in order, and only the first that matches runs
 val a = "test";
 switch (a) {
-    case "test": {
-        System.output(a);
+    case "test" | "demo": {
+        System.output("a constant");
+    }
+
+    case RegEx("t.*"): {
+        System.output("starts with t");
     }
 
     case text: {
-        System.output(a);
-    }
-
-    case RegEx("test"): {
-        System.output(a);
-    }
-
-    // text object or "test" constant
-    case text | "test": {
-        System.output(a);
+        System.output("any other text");     // covers everything left; a case after it would be a compile error
     }
 }
 
 
-val c = ..3;
+val c = 2;
 switch (c) {
     case ..3: {
-        // this matches because it is the same value
+        // a range matches the values it contains: 0 to 3
     }
 
-    case [0, 1, 2, 3]: {
-        // this would also match, because it is the same value
+    case 4..9: {
     }
 }
 
@@ -188,7 +182,8 @@ switch (v) {
 A case label can be a pattern, which checks the shape of the subject and takes it apart into new variables.
 ```
 _                       matches anything
-42, "text", ..3         a value: matches if equal (==)
+42, "text"              a value: matches if equal (==)
+..3, 1..5               a range: matches the integers it contains
 i32                     a type: matches values of that type (or subclass, or trait implementation)
 val name                matches anything, and names it
 i32: name               matches values of that type, and names them as that type

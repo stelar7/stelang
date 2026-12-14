@@ -17,6 +17,8 @@
 | [builtin.md](builtin.md) | the default library |
 | [grammar.md](grammar.md) | the grammar in EBNF |
 
+Examples that declare the same name twice in a row show alternatives; each line stands on its own.
+
 ## Programs
 A program is compiled from one module, its entry module, and the modules it imports.
 Source files end in `.st7`.

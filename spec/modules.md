@@ -1,7 +1,7 @@
 # Modules and imports
 
 ## Modules
-Every source file is a module. A module can contain any number of classes, enums, traits and `impl`s.
+Every source file is a module. A module can contain any number of classes, enums, traits, `impl`s and `test` blocks.
 
 A module is named by its path, with `/` as the separator and without the `.st7` extension:
 - `"geometry/point"` is `geometry/point.st7`, relative to the source root
