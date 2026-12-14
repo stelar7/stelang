@@ -126,7 +126,7 @@ except assignment, which is right-associative.
 11. &&
 12. ||
 13. ? :                                  ternary
-14. catch                                (see errors.md)
+14. catch                                (see errors.md; `try x catch ...` applies try to the whole catch)
 15. =  +=  -=  *=  /=  %=  &&=  ||=  &=  |=  ^=  <<=  >>=
 ```
 

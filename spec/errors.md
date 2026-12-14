@@ -256,6 +256,24 @@ function parseTwoDigits(text: s): i32 throws ParseError {
 }
 ```
 
+`try` can handle some error types itself and pass the rest on.
+Typed handlers written after a `try` expression run first;
+any error they do not match is thrown from the enclosing function.
+```
+function loadConfig(text: path): text throws IOError, ParseError {
+    val raw = try IO.parse(path).read() catch (NotFoundError: e) {
+        yield "{}";
+    };
+    // NotFoundError is handled; other IOErrors and ParseErrors are thrown
+    ...
+}
+```
+- The handlers follow the rules of `catch` handlers below, except that they do not need to cover `E`.
+- Only typed handlers are allowed: an untyped handler would handle every error, so use `catch` without `try`.
+- The enclosing function's error type must accept the error types not handled.
+- Here `try` applies to the whole `catch` expression, so `try a catch (T: e) { }` is `try (a catch (T: e) { })`.
+  The handlers may `throw` a different error, which the enclosing function must also accept.
+
 ### catch
 `catch` gives the value of a `Result`, or a fallback when it holds an error.
 It works on any `Result` expression, including a stored one.
