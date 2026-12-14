@@ -87,13 +87,16 @@ A truthy or falsy value. Any value can be used where a bool is expected:
 TRUE;
 - true
 - Any number greater than 0
-- Any object that is not null (including empty text and empty arrays)
+- Any object that is not null (including empty text and empty arrays),
+  except a Result holding an error
+- A Result holding a value (whatever the value is)
 
 FALSE;
 - false
 - Any number 0 or below (including -0.0)
 - NaN
 - null
+- A Result holding an error
 ```
 
 ### null

@@ -52,6 +52,23 @@ Result.err(error)       // a Result holding an error
 .map(function): Result<U, E>
 ```
 
+A `Result` is true when it holds a value and false when it holds an error,
+so it can be tested directly. This tests the `Result`, not the value inside it:
+`Result.ok(false)` and `Result.ok(0)` are both true.
+```
+val r = parse(s);
+if (r) {
+    System.output("parsed " + r.value());
+} else {
+    System.output("failed: " + r.error().message());
+}
+
+if (!save(data)) {
+    System.output("could not save");
+}
+```
+Testing a `Result` counts as using it, so it is not a discarded `Result`.
+
 ## throws
 `throws` is shorthand for a `Result` return type:
 ```
