@@ -52,7 +52,7 @@ class WordCount {
         }
 
         for (WordTally: entry : counter.top(10)) {
-            System.output("{entry.count()}\t{entry.word()}");
+            System.output("{entry.getCount()}\t{entry.getWord()}");
         }
         return 0;
     }
@@ -79,7 +79,7 @@ global class WordCounter {
     global function top(i32: n): List<WordTally> {
         return counts.keys()
             .map(word -> WordTally(word, counts.getOr(word, 0)))
-            .sort((a, b) -> b.count() <=> a.count())
+            .sort((a, b) -> b.getCount() <=> a.getCount())
             .sublist(0, Math.min(n, counts.size()));
     }
 }
@@ -93,7 +93,7 @@ global class WordTally {
         this.count = count;
     }
 
-    global function word(): text { return word; }
-    global function count(): i32 { return count; }
+    global function getWord(): text { return word; }
+    global function getCount(): i32 { return count; }
 }
 ```
