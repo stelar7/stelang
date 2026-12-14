@@ -69,6 +69,50 @@ if (!save(data)) {
 ```
 Testing a `Result` counts as using it, so it is not a discarded `Result`.
 
+### Unwrapping in if
+`as` in the condition names the value. `else (alias)` names the error.
+```
+if (parse(s) as n) {
+    // n is an i32
+    System.output("parsed " + n);
+} else (e) {
+    // e is a ParseError
+    System.output("failed: " + e.message());
+}
+```
+- `as` is only allowed when the whole condition is a `Result`: `if (!r as n)` and `if (a && r as n)` are compile errors.
+- Each alias is only in scope inside its own branch.
+- Both aliases are optional: `if (r as n) { } else { }` and `if (r) { } else (e) { }` are both allowed.
+- `else (e)` is only allowed after an `if` whose condition is a `Result`, and names that `Result`'s error.
+  In a chain, it belongs to the last `if`:
+```
+if (parseInt(s) as i) {
+    // i is an i64
+} else if (parseFloat(s) as f) {
+    // f is an f64
+} else (e) {
+    // e is the error from parseFloat
+}
+```
+- When `E` is a union, `e` has the union type; use `switch` to tell the errors apart:
+```
+if (load(path) as config) {
+    use(config);
+} else (e) {
+    switch (e) {
+        case ParseError: { System.output("bad file: " + e.message()); }
+        case IOError: { System.output("cannot read: " + e.message()); }
+    }
+}
+```
+
+`while` can unwrap the same way; the loop ends at the first error:
+```
+while (reader.readLine() as line) {
+    System.output(line);
+}
+```
+
 ## throws
 `throws` is shorthand for a `Result` return type:
 ```
