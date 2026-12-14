@@ -597,7 +597,7 @@ val rows = query(sql) catch (DbError.TIMEOUT: e) {
 ### Enum.from
 `from` throws `NoMatchError` when no value matches (see classes.md):
 ```
-val color = Color.from(input) catch (NoMatchError: e) Color.BLACK;
+val color = Color.from(input) catch Color.BLACK;
 val color = try Color.from(input);
 ```
 

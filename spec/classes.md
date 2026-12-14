@@ -142,7 +142,7 @@ class UseEnum {
         assert MyEnum2.from(3);        // MyEnum2.D, no parameter matches, so by ordinal
 
         // a fallback when nothing matches
-        val e = MyEnum2.from(99) catch (NoMatchError: e) MyEnum2.A;
+        val e = MyEnum2.from(99) catch MyEnum2.A;
     }
 }
 ```
